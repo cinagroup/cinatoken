@@ -86,7 +86,7 @@ const copy = zh
 			</article>
 		))
 	}
-	<nav aria-label={zh ? "更新分页" : "Updates pagination"}>
+	<nav class="pagination" aria-label={zh ? "更新分页" : "Updates pagination"}>
 		<button data-catalog-previous type="button" disabled>{copy.previous}</button
 		><button data-catalog-next type="button" disabled>{copy.next}</button>
 	</nav>
@@ -95,6 +95,9 @@ const copy = zh
 	import "../scripts/filter-list";
 </script>
 <style>
+	[data-filter-list] .pagination button {
+		margin: 0;
+	}
 	.notice {
 		border-inline-start: 3px solid var(--sl-color-accent);
 		padding: 1rem;
