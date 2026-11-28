@@ -76,3 +76,72 @@ test('attributed upstream records reject identity, title and source substitution
 		)
 	)
 })
+
+test('catalog and update search results link to matching sections while guides keep their page titles', async () => {
+	const { selectSearchResult } =
+		await import('../../docs-site/src/scripts/search-results.ts')
+	const path = '/en/reference/catalog/models/',
+		hash = '#reference-model-' + 'a'.repeat(64)
+	const hit = {
+		url: path,
+		meta: { title: 'Model configuration reference' },
+		excerpt: 'page excerpt',
+		sub_results: [
+			{ url: path, title: 'Page' },
+			{ url: 'https://outside.example' + path + hash, title: 'Outside' },
+			{
+				url: path + hash,
+				title: 'DeepSeek V4 Pro',
+				excerpt: 'section excerpt',
+			},
+		],
+	}
+	assert.deepEqual(selectSearchResult(hit, 'https://cinatoken.com'), {
+		url: path + hash,
+		title: 'DeepSeek V4 Pro · Model configuration reference',
+		excerpt: 'section excerpt',
+	})
+	const update = {
+		url: '/zh/updates/',
+		meta: { title: '平台更新与上游历史' },
+		sub_results: [
+			{
+				url: '/zh/updates/#update-octafuse-v2-6-0',
+				title: 'OctaFuse Gateway 2.6.0',
+			},
+		],
+	}
+	assert.equal(
+		selectSearchResult(update, 'https://cinatoken.com').url,
+		update.sub_results[0].url
+	)
+	const guide = {
+		url: '/en/docs/guides/oauth/',
+		meta: { title: 'OAuth' },
+		sub_results: [
+			{ url: '/en/docs/guides/oauth/#workflow', title: 'Workflow' },
+		],
+	}
+	assert.equal(
+		selectSearchResult(guide, 'https://cinatoken.com').url,
+		guide.url
+	)
+})
+test('search section links reject foreign origins and business API namespaces', async () => {
+	const { selectSearchResult } =
+		await import('../../docs-site/src/scripts/search-results.ts')
+	for (const url of ['https://outside.example/en/docs/', '/api/admin/users'])
+		assert.equal(
+			selectSearchResult({ url, meta: {} }, 'https://cinatoken.com'),
+			null
+		)
+	const hit = {
+		url: '/zh/updates/',
+		meta: { title: '更新' },
+		sub_results: [
+			{ url: '/api/admin/users#update-octafuse-v2-6-0', title: 'Invalid' },
+			{ url: '/zh/updates/#not-a-published-entry', title: 'Unknown' },
+		],
+	}
+	assert.equal(selectSearchResult(hit, 'https://cinatoken.com').url, hit.url)
+})

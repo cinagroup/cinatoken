@@ -1,5 +1,6 @@
 ---
 /* Copyright (C) 2023-2026 CinaGroup. SPDX-License-Identifier: AGPL-3.0-or-later */
+import { createHash } from "node:crypto";
 import presentation from "../data/catalog/presentation.json";
 import models from "../data/catalog/models.json";
 import providers from "../data/catalog/providers.json";
@@ -168,7 +169,16 @@ function description(row: (typeof rows)[number]) {
 						data-search={`${name} ${model ? row.id : row.name} ${vendor} ${text}`.toLowerCase()}
 					>
 						<>
-							<h2>{name}</h2>
+							<h2
+								tabindex="-1"
+								id={`reference-${model ? "model" : "provider"}-${createHash(
+									"sha256",
+								)
+									.update(model ? row.id : row.name)
+									.digest("hex")}`}
+							>
+								{name}
+							</h2>
 							<p>
 								<code>{model ? row.id : row.name}</code> · {vendor}
 							</p>
@@ -264,6 +274,7 @@ function description(row: (typeof rows)[number]) {
 		overflow-wrap: anywhere;
 	}
 	.entries h2 {
+		scroll-margin-top: 6rem;
 		font-size: 1.25rem;
 		margin: 0;
 	}

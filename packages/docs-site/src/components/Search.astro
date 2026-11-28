@@ -22,7 +22,7 @@ const copy = zh
 			loading: "Searching…",
 			empty: "No results. Try another search term.",
 			error: "Search is unavailable. Please try again.",
-			results: "{n} results. Showing up to 12.",
+			results: "Results: {n}. Showing up to 12.",
 		};
 ---
 
@@ -33,7 +33,7 @@ const copy = zh
 	<button
 		type="button"
 		data-search-open
-		disabled={import.meta.env.DEV}
+		disabled
 		aria-keyshortcuts="Control+K Meta+K">{copy.open} <kbd>⌘/Ctrl K</kbd></button
 	>
 	<dialog aria-label={copy.open}>
@@ -55,7 +55,10 @@ const copy = zh
 	</dialog>
 </cina-site-search>
 <script>
-	type SearchHit = { url: string; meta: { title?: string }; excerpt?: string };
+	import {
+		selectSearchResult,
+		type SearchHit,
+	} from "../scripts/search-results";
 	type SearchAPI = {
 		options: (options: { basePath: string; baseUrl: string }) => Promise<void>;
 		search: (
@@ -65,6 +68,14 @@ const copy = zh
 	class CinaSiteSearch extends HTMLElement {
 		constructor() {
 			super();
+			if (
+				!/^\/docs-assets\/search\/[a-f0-9]{64}\/$/.test(
+					this.dataset.searchBase || "",
+				)
+			)
+				return;
+			this.querySelector<HTMLButtonElement>("[data-search-open]")!.disabled =
+				false;
 			const dialog = this.querySelector("dialog")!,
 				input = this.querySelector("input")!,
 				list = this.querySelector("ol")!,
@@ -131,19 +142,16 @@ const copy = zh
 							? copy.results!.replace("{n}", String(results.results.length))
 							: copy.empty!;
 						for (const hit of hits) {
-							const url = new URL(hit.url, location.origin);
-							if (
-								url.origin !== location.origin ||
-								!/^\/(en|zh)\/(docs|updates|reference)\//.test(url.pathname)
-							)
-								continue;
+							const result = selectSearchResult(hit, location.origin);
+							if (!result) continue;
 							const item = document.createElement("li"),
 								link = document.createElement("a"),
 								excerpt = document.createElement("p");
-							link.href = url.pathname + url.search + url.hash;
-							link.textContent = hit.meta.title || url.pathname;
+							link.href = result.url;
+							link.addEventListener("click", () => dialog.close());
+							link.textContent = result.title;
 							// Pagefind excerpts contain <mark>. Render their text without accepting HTML.
-							excerpt.textContent = (hit.excerpt || "")
+							excerpt.textContent = result.excerpt
 								.replace(/<[^>]*>/g, "")
 								.replaceAll("&lt;", "<")
 								.replaceAll("&gt;", ">")

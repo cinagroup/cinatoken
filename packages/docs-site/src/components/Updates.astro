@@ -67,15 +67,15 @@ const copy = zh
 				data-vendor={row.source}
 				data-search={`${row.title[locale]} ${row.source} ${row.date}`.toLowerCase()}
 			>
+				<h2 tabindex="-1" id={`update-${row.source}-${row.id}`}>
+					<a href={row.href[locale]}>{row.title[locale]}</a>
+				</h2>
 				<p class="meta">
 					<time datetime={row.date}>{row.date} UTC</time> ·{" "}
 					<strong>
 						{row.source === "cinatoken" ? "CinaToken" : "OctaFuse Gateway"}
 					</strong>
 				</p>
-				<h2>
-					<a href={row.href[locale]}>{row.title[locale]}</a>
-				</h2>
 				<p>
 					<a href={row.href[locale]}>
 						{copy.article}
@@ -135,6 +135,7 @@ const copy = zh
 		border-top: 1px solid var(--sl-color-gray-5);
 	}
 	h2 {
+		scroll-margin-top: 6rem;
 		font-size: 1.25rem;
 		margin: 0.4rem 0;
 	}

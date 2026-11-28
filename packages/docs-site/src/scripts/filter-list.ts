@@ -26,7 +26,7 @@ for (const root of document.querySelectorAll<HTMLElement>(
 	}
 	const initialPage = Number(initial.get("page"));
 	if (Number.isInteger(initialPage) && initialPage > 0) page = initialPage;
-	const render = () => {
+	const render = (keepAnchor = false) => {
 		const q = query.value.trim().toLowerCase(),
 			filtered = rows.filter(
 				(row) =>
@@ -49,6 +49,7 @@ for (const root of document.querySelectorAll<HTMLElement>(
 		previous.disabled = page === 1;
 		next.disabled = page === pages;
 		const url = new URL(location.href);
+		if (!keepAnchor) url.hash = "";
 		for (const [name, value] of [
 			["q", query.value.trim()],
 			[filterParam, vendor.value],
@@ -78,5 +79,26 @@ for (const root of document.querySelectorAll<HTMLElement>(
 		render();
 		root.scrollIntoView({ block: "start" });
 	});
-	render();
+
+	const revealAnchor = () => {
+		let id: string;
+		try {
+			id = decodeURIComponent(location.hash.slice(1));
+		} catch {
+			return false;
+		}
+		const heading = document.getElementById(id);
+		const row = heading?.closest<HTMLElement>("[data-catalog-row]");
+		if (!row || !root.contains(row)) return false;
+		query.value = "";
+		vendor.value = "";
+		if (kind) kind.value = "";
+		page = Math.floor(rows.indexOf(row) / limit) + 1;
+		render(true);
+		heading!.focus({ preventScroll: true });
+		heading!.scrollIntoView({ block: "start" });
+		return true;
+	};
+	window.addEventListener("hashchange", revealAnchor);
+	if (!revealAnchor()) render(true);
 }
