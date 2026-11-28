@@ -1,0 +1,75 @@
+{
+	"schemaVersion": 1,
+	"recordedAt": "2026-11-28T19:57:22.022Z",
+	"status": "deployed_pending_authenticated_import_preview",
+	"sourceCommit": "172b4a3564da5bbaf0c046f0360323a60b16ebdb",
+	"featurePr": "https://github.com/cinagroup/cinatoken/pull/24",
+	"webVersion": "babf2a84-e388-464e-a8d8-d44154e3bd05",
+	"adminVersion": "1a5df2f1-ce7d-40f8-8eed-c329c1983c69",
+	"proxyVersion": "61f176e3-c3d6-414b-beb3-0cf902b15821",
+	"previousWebVersion": "2a789976-171b-4a9a-a5d2-3df30a4a8f87",
+	"previousAdminVersion": "01d289a9-f518-499a-a2f2-f2b882c42111",
+	"release": "production-20261128-content-172b4a3564da",
+	"manifestSha256": "665cf1860a0b314cb562aa02d75116dd78d151504188c768ec7d0c61cab48956",
+	"files": 559,
+	"retentionDays": 14,
+	"sourceDelivery": {
+		"currentArchive": "sources/web.32cf7b8fe2f6f8e9475e6c86b4367787a73a93bf8e28c2e8f2079f2d4edd5eb4.tar.gz",
+		"archiveCount": 11,
+		"coverageComplete": true
+	},
+	"content": {
+		"pages": 82,
+		"guideTopics": 30,
+		"referenceModels": 206,
+		"referenceProviders": 69,
+		"upstreamHistory": 26,
+		"ownUpdates": 3,
+		"liveModels": 3
+	},
+	"verification": {
+		"webCi": "https://github.com/cinagroup/cinatoken/actions/runs/46181281662",
+		"webTestsPassed": 2307,
+		"dockerWebAndSsr": true,
+		"nativeNginxChecks": 38,
+		"httpChecks": 209,
+		"assetChecks": 559,
+		"assetFailures": 0,
+		"desktopAndMobileBrowser": true,
+		"emptySearch": true,
+		"normalConsoleWarningsAndErrors": 0,
+		"authenticatedImportPreview": "pending_user_login"
+	},
+	"admin": {
+		"catalogBaseUrl": "https://cinatoken.com/reference",
+		"originalBindingsPreserved": 29,
+		"codeModulesIdentical": true,
+		"codeModules": [
+			{
+				"name": "worker.js",
+				"contentType": "application/javascript+module",
+				"bytes": 22270309,
+				"sha256": "3659f6169190c0321c2dd836739975b53e437ffdebddfa76bdadfe6949b82058"
+			}
+		],
+		"addedCompatibilityFlag": "global_fetch_strictly_public"
+	},
+	"sourceSync": {
+		"conclusion": "success",
+		"headSha": "172b4a3564da5bbaf0c046f0360323a60b16ebdb",
+		"url": "https://github.com/cinagroup/cinatoken/actions/runs/46181882723",
+		"reviewedPatchSha256": "93d79d156fe6b4018bb3444b5d6c84b123b9db2198205cfa570404bbc1f242ed",
+		"changedFiles": 3,
+		"onlySourceRefUpdates": true,
+		"catalogContentChanged": false,
+		"patchApplied": false
+	},
+	"knownCiLimits": {
+		"baselineFailures": ["dispatch-safety", "native-financial-consumer"],
+		"run": "https://github.com/cinagroup/cinatoken/actions/runs/46181281577",
+		"baselineRun": "https://github.com/cinagroup/cinatoken/actions/runs/46120972581",
+		"nodePgSmoke": "success",
+		"auxiliaryAdminLintJob": "cancelled",
+		"nodePgRun": "https://github.com/cinagroup/cinatoken/actions/runs/46181281451"
+	}
+}
