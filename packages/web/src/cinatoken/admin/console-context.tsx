@@ -4,6 +4,7 @@ import {
 	useContext,
 	useEffect,
 	useMemo,
+	useRef,
 	useState,
 	useSyncExternalStore,
 	type ReactNode,
@@ -16,6 +17,7 @@ import {
 	consoleMatchesPortal,
 	consoleScopeKey,
 } from './console-identity'
+import { bindConsoleToPortal } from './console-portal-binding'
 import {
 	CinaTokenConsoleSessionController,
 	type ConsoleSessionSnapshot,
@@ -31,7 +33,8 @@ const ConsoleContext = createContext<ConsoleContextValue | null>(null)
 export function CinaTokenConsoleProvider(props: { children: ReactNode }) {
 	const queryClient = useQueryClient()
 	const portal = useCinaTokenSession()
-	const revalidatePortal = portal.revalidateScope
+	const portalStore = portal.store
+	const binding = useRef<ReturnType<typeof bindConsoleToPortal> | null>(null)
 	const [controller] = useState(
 		() =>
 			new CinaTokenConsoleSessionController(cinatokenApi, async () => {
@@ -45,28 +48,14 @@ export function CinaTokenConsoleProvider(props: { children: ReactNode }) {
 		controller.getSnapshot
 	)
 	const association = consoleIdentityForPortal(portal)
-	const userId = association?.userId
-	const subject = association?.subject
-	const epoch = association?.epoch
 	useEffect(() => {
-		if (userId !== undefined && subject !== undefined && epoch !== undefined) {
-			controller.setIdentity({ userId, subject, epoch })
-			void controller.refresh()
-		} else controller.clear()
-	}, [controller, userId, subject, epoch])
-	useEffect(() => {
-		const visible = () => {
-			if (document.visibilityState === 'visible') void controller.refresh()
-		}
-		window.addEventListener('focus', visible)
-		document.addEventListener('visibilitychange', visible)
+		const current = bindConsoleToPortal(controller, portalStore)
+		binding.current = current
 		return () => {
-			window.removeEventListener('focus', visible)
-			document.removeEventListener('visibilitychange', visible)
-			// clear is reusable during React StrictMode's setup-cleanup-setup lifecycle.
-			controller.clear()
+			binding.current = null
+			current.detach()
 		}
-	}, [controller])
+	}, [controller, portalStore])
 	const isVerified = consoleMatchesPortal(snapshot, association)
 	const value = useMemo<ConsoleContextValue>(
 		() => ({
@@ -78,12 +67,10 @@ export function CinaTokenConsoleProvider(props: { children: ReactNode }) {
 					? consoleScopeKey(snapshot.identity, snapshot.accessVersion)
 					: null,
 			revalidate: async () => {
-				// Revoke console writes immediately, even if portal identity/capabilities stay unchanged.
-				const check = controller.refresh()
-				await Promise.all([check, revalidatePortal()])
+				await binding.current?.revalidate()
 			},
 		}),
-		[controller, isVerified, revalidatePortal, snapshot]
+		[isVerified, snapshot]
 	)
 	return (
 		<ConsoleContext.Provider value={value}>
