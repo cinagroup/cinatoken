@@ -13,8 +13,13 @@ import { CinaAuthPopupController, type LoginOptions } from './auth-popup'
 import { confirmsRestoredLogin } from './login-session'
 import { CinaTokenSessionController, type SessionSnapshot } from './session'
 import { notifySessionChanged, subscribeSessionChanges } from './session-events'
+import { subscribeSessionActivation } from './session-visibility'
 
 type SessionContextValue = SessionSnapshot & {
+	store: Pick<
+		CinaTokenSessionController,
+		'getSnapshot' | 'subscribe' | 'revalidateScope'
+	>
 	isLoginPending: boolean
 	loginError: string | null
 	refresh: () => Promise<void>
@@ -86,17 +91,16 @@ export function CinaTokenSessionProvider(props: { children: ReactNode }) {
 				controller.clear()
 			} else void controller.revalidateScope()
 		})
-		const refreshVisible = (): void => {
-			if (document.visibilityState === 'visible') void controller.refresh()
-		}
-		window.addEventListener('focus', refreshVisible)
-		document.addEventListener('visibilitychange', refreshVisible)
+		const unsubscribeActivation = subscribeSessionActivation(
+			window,
+			document,
+			() => void controller.refresh()
+		)
 		return () => {
 			unsubscribe()
 			detachPopup()
 			controller.dispose()
-			window.removeEventListener('focus', refreshVisible)
-			document.removeEventListener('visibilitychange', refreshVisible)
+			unsubscribeActivation()
 		}
 	}, [controller, popup])
 
@@ -104,6 +108,7 @@ export function CinaTokenSessionProvider(props: { children: ReactNode }) {
 		() => ({
 			...session,
 			...popupState,
+			store: controller,
 			refresh: controller.refresh,
 			revalidateScope: controller.revalidateScope,
 			login: popup.login,
