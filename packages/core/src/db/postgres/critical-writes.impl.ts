@@ -969,7 +969,8 @@ export async function insertRequestUsageAndChargeTxPg(
 		} else {
 			await logInsert;
 		}
-		if (params.requestLog.apiKeyId) {
+		// Recovery owns settlement, not API-key metadata; its role cannot mutate keys.
+		if (!recovery && params.requestLog.apiKeyId) {
 			await tx.update(pgApiKeysTable).set({ lastUsedAt: now }).where(eq(pgApiKeysTable.id, params.requestLog.apiKeyId));
 		}
 		if ((params.requestLog.providerAttempts?.length ?? 0) > 0) {
