@@ -133,6 +133,7 @@ jobs:
       STAGE_WEB_MANIFEST: ${{ inputs.web_manifest }}
       GH_TOKEN: ${{ github.token }}
       DATABASE_DRIVER: postgres
+      D1_DATABASE_ID: f7588b56-e761-49fc-b944-4cd7d121fc21
       HYPERDRIVE_ID: cdc40d8c00314529b3eb0e3f836db634
     steps:
       - name: Validate immutable source input
