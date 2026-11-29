@@ -126,7 +126,7 @@ test('prepared text identity commits to the real loopback URL, method, JSON byte
 					),
 			},
 			{
-				name: 'gemini-existing-query-key',
+				name: 'gemini-ingress-query-key',
 				selected: route('gemini', origin),
 				binding: 'query-key',
 				send: (beforeFetch) =>
@@ -152,7 +152,7 @@ test('prepared text identity commits to the real loopback URL, method, JSON byte
 				send: (beforeFetch) => {
 					const selected = route('gemini', origin);
 					selected.providerEndpoints = { gemini: { base: `${origin}/v1beta/models`, auth: 'bearer' } };
-					return dispatchGeminiRoute(selected, {}, 'generateContent', '', undefined, undefined, undefined, beforeFetch);
+					return dispatchGeminiRoute(selected, {}, 'generateContent', 'key=key-from-route-query', undefined, undefined, undefined, beforeFetch);
 				},
 			},
 		];
@@ -187,10 +187,8 @@ test('prepared text identity commits to the real loopback URL, method, JSON byte
 				[item.binding],
 			);
 			assert.equal(prepared.credentialBindings[0]!.sha256, sha256(actualSecret!));
-			if (item.name === 'gemini-existing-query-key') {
-				assert.equal(actualSecret, 'key-from-route-query');
-				assert.notEqual(prepared.credentialBindings[0]!.sha256, sha256('secret-gemini'));
-			}
+			assert.equal(actualSecret, item.selected.providerApiKey);
+			assert.equal(absoluteUrl.includes('key-from-route-query'), false);
 			assert.equal(JSON.stringify(prepared).includes(actualSecret!), false);
 		}
 	} finally {
