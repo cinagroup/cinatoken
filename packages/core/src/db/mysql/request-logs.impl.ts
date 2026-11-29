@@ -1,3 +1,4 @@
+import { requestChargeSql } from '../request-charge-sql';
 import { queryDashboardOverview } from '../dashboard-overview';
 /**
  * MySQL：`api_key_request_logs` 读查询。
@@ -231,6 +232,7 @@ export function createMySqlRequestLogsRepository(db: MySqlDatabaseClient): Reque
 		},
 
 		async getRequestLogs(options: {
+			chargeBasis?: 'settled';
 			page?: number;
 			pageSize?: number;
 			workspaceId?: string;
@@ -336,7 +338,7 @@ export function createMySqlRequestLogsRepository(db: MySqlDatabaseClient): Reque
 				bindValues,
 			);
 			const [rows] = await pool.query<RequestLogRow[]>(
-				`SELECT rl.*, u.external_system AS external_system
+				`SELECT rl.*, u.external_system AS external_system${options.chargeBasis === 'settled' ? `, ${requestChargeSql('settled', 'rl')} AS settled_charged_cost` : ''}
 				 FROM api_key_request_logs rl
 				 LEFT JOIN users u ON u.id = rl.user_id
 				 ${whereClause}
@@ -350,6 +352,7 @@ export function createMySqlRequestLogsRepository(db: MySqlDatabaseClient): Reque
 		},
 
 		async getRequestStatsByRange(options: {
+			chargeBasis?: 'settled';
 			startDate: string;
 			endDate: string;
 			endExclusive?: boolean;
@@ -390,7 +393,7 @@ export function createMySqlRequestLogsRepository(db: MySqlDatabaseClient): Reque
 			const [rows] = await pool.query<(RowDataPacket & Record<string, unknown>)[]>(
 				`SELECT
 					${REQUEST_STATS_SELECT_SQL},
-					COALESCE(${sqlMoneyRound('SUM(charged_cost)')}, 0) AS charged_cost,
+					COALESCE(${sqlMoneyRound(`SUM(${requestChargeSql(options.chargeBasis)})`)}, 0) AS charged_cost,
 					COALESCE(${sqlMoneyRound('SUM(metered_cost)')}, 0) AS metered_cost,
 					COALESCE(${sqlMoneyRound('SUM(standard_cost)')}, 0) AS standard_cost
 				 FROM api_key_request_logs WHERE ${conditions.join(' AND ')}`,
@@ -437,7 +440,7 @@ export function createMySqlRequestLogsRepository(db: MySqlDatabaseClient): Reque
 					SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS success_count,
 					SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END) AS error_count,
 					COALESCE(SUM(total_tokens), 0) AS total_tokens,
-					COALESCE(${sqlMoneyRound('SUM(charged_cost)')}, 0) AS charged_cost
+					COALESCE(${sqlMoneyRound(`SUM(${requestChargeSql(options.chargeBasis)})`)}, 0) AS charged_cost
 				 FROM api_key_request_logs
 				 WHERE ${conditions.join(' AND ')}
 				 GROUP BY ${groupColumn}
@@ -449,6 +452,7 @@ export function createMySqlRequestLogsRepository(db: MySqlDatabaseClient): Reque
 		},
 
 		async queryRequestTimeseries(options: {
+			chargeBasis?: 'settled';
 			startDate: string;
 			endDate: string;
 			endExclusive?: boolean;
@@ -486,7 +490,7 @@ export function createMySqlRequestLogsRepository(db: MySqlDatabaseClient): Reque
 				`SELECT
 					${bucketExpr} AS bucket,
 					${REQUEST_TIMESERIES_SELECT_SQL},
-					COALESCE(${sqlMoneyRound('SUM(charged_cost)')}, 0) AS charged_cost
+					COALESCE(${sqlMoneyRound(`SUM(${requestChargeSql(options.chargeBasis)})`)}, 0) AS charged_cost
 				 FROM api_key_request_logs
 				 WHERE ${conditions.join(' AND ')}
 				 GROUP BY bucket

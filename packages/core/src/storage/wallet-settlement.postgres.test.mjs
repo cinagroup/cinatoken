@@ -11,6 +11,7 @@ import {
 } from '../test-support/postgres-financial-engine.mjs';
 import { createPostgresUserBudgetReservationsRepository } from '../db/postgres/user-budget-reservations.impl.ts';
 import { insertRequestUsageAndChargeTxPg } from '../db/postgres/critical-writes.impl.ts';
+import { createPostgresRequestLogsRepository } from '../db/postgres/request-logs.impl.ts';
 process.env.GATEWAY_PGLITE_MODULE ??= fileURLToPath(import.meta.resolve('@electric-sql/pglite'));
 
 test('PostgreSQL period and permanent funds retain atomic reservation semantics', async (t) => {
@@ -92,6 +93,28 @@ test('PostgreSQL period and permanent funds retain atomic reservation semantics'
 			assert.equal(JSON.parse(audit.before_user_snapshot).wallet_spent, 0);
 			assert.equal(JSON.parse(audit.after_user_snapshot).wallet_spent, 0.3);
 		});
+		await t.test('Activity reads the committed conservative charge across every cost projection', async () => {
+			await reset();
+			await reserve('wallet-unknown');
+			await insertRequestUsageAndChargeTxPg(f.client, {
+				...chargeParams('wallet-unknown', 0), shouldChargeBudget: false,
+				userBudgetSettlement: { requestId: 'wallet-unknown', mode: 'reserved', reason: 'unknown' },
+			});
+			const logs = createPostgresRequestLogsRepository(f.client);
+			const query = { userId: 'user', workspaceId: 'workspace', chargeBasis: 'settled',
+				startDate: '1970-01-01T00:00:00.000Z', endDate: '9999-12-31T00:00:00.000Z' };
+			const page = await logs.getRequestLogs(query);
+			assert.equal(page.logs.length, 1);
+			assert.equal(Number(page.logs[0].charged_cost), 0);
+			assert.equal(Number(page.logs[0].settled_charged_cost), 0.6);
+			assert.equal((await logs.getRequestStatsByRange(query)).chargedCost, 0.6);
+			for (const dimension of ['model', 'apiKey']) {
+				const groups = await logs.getRequestActivityGroups({ ...query, dimension, limit: 10 });
+				assert.equal(groups[0].chargedCost, 0.6);
+			}
+			assert.equal((await logs.queryRequestTimeseries({ ...query, granularity: 'day' }))[0].chargedCost, 0.6);
+			assert.deepEqual(await row(), { budget_spent: 1, wallet_spent: 0.4, budget_reserved_micros: 0 });
+		});
 		await t.test('late actual refunds wallet before period spend', async () => {
 			await reset();
 			await reserve('wallet-late');
@@ -116,6 +139,10 @@ test('PostgreSQL period and permanent funds retain atomic reservation semantics'
 				},
 			);
 			assert.deepEqual(await row(), { budget_spent: 0.9, wallet_spent: 0, budget_reserved_micros: 0 });
+			const page = await createPostgresRequestLogsRepository(f.client).getRequestLogs({
+				userId: 'user', workspaceId: 'workspace', chargeBasis: 'settled',
+			});
+			assert.equal(Number(page.logs[0].settled_charged_cost), 0.1);
 		});
 		await t.test('permanent refund survives an epoch change', async () => {
 			await reset();

@@ -142,7 +142,9 @@ export function ActivityTimeline(props: {
 									tickFormatter={(value: number) =>
 										new Intl.NumberFormat(locale, {
 											notation: 'compact',
-											maximumFractionDigits: 1,
+											...(metric === 'cost'
+												? { maximumSignificantDigits: 3 }
+												: { maximumFractionDigits: 1 }),
 										}).format(value)
 									}
 								/>

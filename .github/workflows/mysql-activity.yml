@@ -1,0 +1,56 @@
+name: MySQL Activity settlement
+
+on:
+  pull_request:
+    paths:
+      - 'packages/core/**'
+      - 'packages/admin/lib/services/user/activity*'
+      - 'packages/admin/lib/routes/user/activity.ts'
+      - 'package*.json'
+      - '.github/workflows/mysql-activity.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'packages/core/**'
+      - 'packages/admin/lib/services/user/activity*'
+      - 'packages/admin/lib/routes/user/activity.ts'
+      - 'package*.json'
+      - '.github/workflows/mysql-activity.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mysql-activity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  activity-settlement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: cinatoken-test-only
+          MYSQL_ROOT_HOST: '%'
+        ports: ['3306/tcp']
+        options: >-
+          --health-cmd "mysqladmin ping -h127.0.0.1 --silent"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build:node-index -w @octafuse/core
+      - name: Verify real MySQL settlement queries with default decimal precision
+        env:
+          TZ: UTC
+          GATEWAY_ACTIVITY_MYSQL_TEST: owned-ci-service
+          GATEWAY_ACTIVITY_MYSQL_PORT: ${{ job.services.mysql.ports[3306] }}
+          GATEWAY_ACTIVITY_MYSQL_PASSWORD: cinatoken-test-only
+        run: node --import tsx --test --test-concurrency=1 packages/core/src/db/request-charge.mysql-native.test.mjs

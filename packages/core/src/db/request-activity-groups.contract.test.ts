@@ -39,6 +39,34 @@ const TIMESERIES_SQL_ROW = {
 	avg_latency_ms: '123.5',
 };
 
+for (const driver of ['postgres', 'mysql'] as const) {
+	test(`${driver} settled Activity queries use the same owner-bound terminal debit projection`, async () => {
+		const queries: string[] = [];
+		const record = (query: string) => { queries.push(compactSql(query)); return [SQL_ROW]; };
+		const repo = driver === 'postgres'
+			? createPostgresRequestLogsRepository({ driver, drizzle: {}, raw: {
+				unsafe: async (query: string) => record(query),
+			} } as unknown as PostgresDatabaseClient)
+			: createMySqlRequestLogsRepository({ driver, drizzle: {}, raw: {
+				query: async (query: string) => [record(query), []],
+			} } as unknown as MySqlDatabaseClient);
+		const query = { ...OPTIONS, chargeBasis: 'settled' as const };
+		await repo.getRequestLogs(query);
+		await repo.getRequestStatsByRange(query);
+		await repo.getRequestActivityGroups({ ...query, dimension: 'model' });
+		await repo.queryRequestTimeseries({ ...query, granularity: 'day' });
+		const projections = queries.filter(sql => sql.includes('settlement.settled_micros'));
+		assert.equal(projections.length, 4);
+		for (const sql of projections) {
+			assert.match(sql, /settlement\.request_id = (rl|api_key_request_logs)\.id/u);
+			assert.match(sql, /settlement\.user_id = (rl|api_key_request_logs)\.user_id/u);
+			assert.match(sql, /settlement\.api_key_id = (rl|api_key_request_logs)\.api_key_id/u);
+			assert.match(sql, /settlement\.state IN \('settled', 'expired'\)/u);
+			assert.match(sql, /budget_charged_micros \* 0\.000001/u);
+		}
+	});
+}
+
 function compactSql(sql: string): string {
 	return sql.replace(/\s+/g, ' ').trim();
 }

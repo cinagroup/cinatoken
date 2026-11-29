@@ -62,13 +62,17 @@ export function createActivityApi(transport: ActivityTransport) {
 				page_size: options.page_size,
 			})
 			const result = await transport.send(
-				`/api/user/activity?${queryString({ ...query, include_wallet: 'true', include_charge_allocation: 'true' })}`,
+				`/api/user/activity?${queryString({ ...query, include_wallet: 'true', include_charge_allocation: 'true', charge_basis: 'settled' })}`,
 				activityResponseSchema,
 				{},
 				options
 			)
 			const data = result.data
 			transport.checkWorkspace(data.workspaceId, options)
+			if (data.chargeBasis !== 'settled')
+				transport.invalidResponse(
+					'Server did not confirm settled Activity charges'
+				)
 			const pagination = data.pagination
 			if (
 				data.range.id !== query.range ||
@@ -111,11 +115,11 @@ export function createActivityApi(transport: ActivityTransport) {
 			activityWorkspaceIdSchema.parse(options.expectedWorkspaceId)
 			const query = activityFiltersSchema.parse(queryFilters(options))
 			const result = await transport.send(
-				`/api/user/activity/export.csv?${queryString({ ...query, include_charge_allocation: 'true' })}`,
+				`/api/user/activity/export.csv?${queryString({ ...query, include_charge_allocation: 'true', charge_basis: 'settled' })}`,
 				activityCsvExportSchema,
 				{ headers: { Accept: 'text/csv' } },
 				options,
-				readActivityCsvResponse
+				(response) => readActivityCsvResponse(response, 'settled')
 			)
 			transport.checkWorkspace(result.workspaceId, options)
 			return result

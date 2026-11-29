@@ -32,6 +32,7 @@ function response(
 		'X-CinaToken-Export-Total': String(count),
 		'X-CinaToken-Export-Truncated': 'false',
 		'X-CinaToken-Billing-Currency': 'CNY',
+		'X-CinaToken-Charge-Basis': 'settled',
 	}
 	if (allocation !== null) headers['X-CinaToken-Charge-Allocation'] = allocation
 	return new Response(body, { headers })
@@ -70,15 +71,16 @@ async function render(
 	return renderToStaticMarkup(createElement(I18nextProvider, { i18n }, element))
 }
 
-test('Activity Web explicitly negotiates charge allocation and keeps strict safe legacy/extended responses', async () => {
+test('Activity Web negotiates settled charges and accepts optional charge allocation fields', async () => {
 	for (const chargedWalletCost of [undefined, null, 0, 0.1, 0.000001]) {
 		const row = { ...activityChargeLog, chargedWalletCost }
 		if (chargedWalletCost === undefined) delete row.chargedWalletCost
-		const data = { ...activityChargeData, logs: [row] }
+		const data = { ...activityChargeData, chargeBasis: 'settled', logs: [row] }
 		const api = createCinaTokenApi((async (input) => {
 			const query = new URL(String(input), 'https://qa.invalid').searchParams
 			assert.equal(query.get('include_charge_allocation'), 'true')
 			assert.equal(query.get('include_wallet'), 'true')
+			assert.equal(query.get('charge_basis'), 'settled')
 			return Response.json({ success: true, data })
 		}) as typeof fetch)
 		assert.deepEqual((await api.activity(options)).logs, [row])
@@ -100,11 +102,12 @@ test('Activity Web explicitly negotiates charge allocation and keeps strict safe
 	)
 })
 
-test('Activity downloads new versioned allocation CSV and unchanged legacy CSV with exact scope', async () => {
+test('Activity downloads settled CSV with optional versioned allocation and exact scope', async () => {
 	for (const optIn of [false, true]) {
 		const api = createCinaTokenApi((async (input) => {
 			const u = new URL(String(input), 'https://qa.invalid')
 			assert.equal(u.searchParams.get('include_charge_allocation'), 'true')
+			assert.equal(u.searchParams.get('charge_basis'), 'settled')
 			assert.equal(u.searchParams.get('api_key_id'), 'qa-key')
 			return response(csv(undefined, optIn), optIn ? 'v1' : null)
 		}) as typeof fetch)

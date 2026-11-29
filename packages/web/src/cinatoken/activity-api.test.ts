@@ -32,6 +32,7 @@ const log: ActivityLog = {
 
 function activityData(): ActivityData {
 	return {
+		chargeBasis: 'settled',
 		workspaceId: options.expectedWorkspaceId,
 		billingCurrency: 'CNY',
 		range: {
@@ -163,6 +164,7 @@ function csvResponse(
 	return new Response(body, {
 		headers: {
 			'Content-Type': 'text/csv; charset=utf-8',
+			'X-CinaToken-Charge-Basis': 'settled',
 			'Content-Disposition':
 				'attachment; filename="cinatoken-activity-2026-09-27.csv"',
 			'X-CinaToken-Workspace-Id': encodeURIComponent(
@@ -185,7 +187,7 @@ test('Activity list preserves the real billing currency, main units and nullable
 		transport((path, init) => {
 			assert.equal(
 				path,
-				'/api/user/activity?range=7d&page=1&page_size=20&include_wallet=true&include_charge_allocation=true'
+				'/api/user/activity?range=7d&page=1&page_size=20&include_wallet=true&include_charge_allocation=true&charge_basis=settled'
 			)
 			assert.equal(init.credentials, 'same-origin')
 			assert.equal(init.cache, 'no-store')
@@ -207,6 +209,26 @@ test('Activity list preserves the real billing currency, main units and nullable
 	)
 })
 
+test('Activity rejects data or CSV whose final-charge basis was not confirmed', async () => {
+	const legacy = activityData()
+	delete legacy.chargeBasis
+	await assert.rejects(
+		createCinaTokenApi(
+			transport(() => Response.json({ success: true, data: legacy }))
+		).activity(options),
+		code('invalid-response')
+	)
+	for (const marker of [null, 'priced']) {
+		const response = csvResponse()
+		if (marker === null) response.headers.delete('X-CinaToken-Charge-Basis')
+		else response.headers.set('X-CinaToken-Charge-Basis', marker)
+		await assert.rejects(
+			createCinaTokenApi(transport(() => response)).exportActivityCsv(options),
+			code('invalid-response')
+		)
+	}
+})
+
 test('all supported filters and pagination are encoded, with blank filters omitted', async () => {
 	const api = createCinaTokenApi(
 		transport((path) => {
@@ -221,6 +243,7 @@ test('all supported filters and pagination are encoded, with blank filters omitt
 				page_size: '100',
 				include_wallet: 'true',
 				include_charge_allocation: 'true',
+				charge_basis: 'settled',
 			})
 			const data = activityData()
 			data.range.id = '30d'
@@ -434,7 +457,7 @@ test('CSV exports use filter scope, omit pagination and retain BOM in the return
 		transport((path, init) => {
 			assert.equal(
 				path,
-				'/api/user/activity/export.csv?range=7d&model_id=openai%2Ftest&include_charge_allocation=true'
+				'/api/user/activity/export.csv?range=7d&model_id=openai%2Ftest&include_charge_allocation=true&charge_basis=settled'
 			)
 			assert.equal(new Headers(init.headers).get('Accept'), 'text/csv')
 			assert.equal(
@@ -617,7 +640,7 @@ test('CSV timeouts use the shared transport and never produce a downloadable res
 	)
 })
 
-test('Activity opts into wallet details while remaining compatible with a legacy response', async () => {
+test('Activity confirms settlement basis without requiring the wallet extension', async () => {
 	let path = ''
 	const api = createCinaTokenApi(
 		transport((url) => {
