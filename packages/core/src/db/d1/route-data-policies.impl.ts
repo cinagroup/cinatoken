@@ -16,8 +16,9 @@ import {
 
 const COLUMNS = `route_target_id, subject_fingerprint, retention_days, training_allowed, zdr_supported, evidence_url, verified_by, verified_at, expires_at, status, invalidated_at, invalidation_reason, updated_at`;
 
-function invalidationSnapshotSql(): string {
-	return `json_object('v', 2, 'event', 'invalidated', 'reason', ?, 'previous_status', status, 'subject_fingerprint', subject_fingerprint)`;
+function invalidationSnapshotSql(alias?: 'p'): string {
+	const prefix = alias ? `${alias}.` : '';
+	return `json_object('v', 2, 'event', 'invalidated', 'reason', ?, 'previous_status', ${prefix}status, 'subject_fingerprint', ${prefix}subject_fingerprint)`;
 }
 
 export function createD1RouteDataPoliciesRepository(db: D1DatabaseClient): RouteDataPoliciesRepository {
@@ -172,7 +173,7 @@ export function createD1RouteDataPoliciesRepository(db: D1DatabaseClient): Route
 			const results = await raw.batch([
 				raw
 					.prepare(
-						`INSERT INTO route_data_policy_audit (id, route_target_id, snapshot_json, actor_id, created_at) SELECT ? || ':' || p.route_target_id, p.route_target_id, ${invalidationSnapshotSql()}, ?, ? FROM route_data_policies p JOIN model_routes r ON r.id = p.route_target_id WHERE r.provider_id = ? AND p.status = 'verified' AND p.invalidated_at IS NULL`,
+						`INSERT INTO route_data_policy_audit (id, route_target_id, snapshot_json, actor_id, created_at) SELECT ? || ':' || p.route_target_id, p.route_target_id, ${invalidationSnapshotSql('p')}, ?, ? FROM route_data_policies p JOIN model_routes r ON r.id = p.route_target_id WHERE r.provider_id = ? AND p.status = 'verified' AND p.invalidated_at IS NULL`,
 					)
 					.bind(params.id, params.reason, params.actorId, params.nowIso, providerId),
 				raw

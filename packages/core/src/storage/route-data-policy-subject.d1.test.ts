@@ -53,7 +53,7 @@ function createLegacySchema(database: DatabaseSync): void {
 	database.exec(`
 		PRAGMA foreign_keys = ON;
 		CREATE TABLE providers (id TEXT PRIMARY KEY);
-		CREATE TABLE model_routes (id TEXT PRIMARY KEY, provider_id TEXT NOT NULL REFERENCES providers(id));
+		CREATE TABLE model_routes (id TEXT PRIMARY KEY, provider_id TEXT NOT NULL REFERENCES providers(id), status TEXT NOT NULL DEFAULT 'disabled');
 		CREATE TABLE route_data_policies (
 			route_target_id TEXT PRIMARY KEY REFERENCES model_routes(id) ON DELETE CASCADE,
 			retention_days INTEGER, training_allowed INTEGER NOT NULL DEFAULT 1,
@@ -142,7 +142,23 @@ test('D1 migration invalidates legacy assertions and repository records subject 
 		assert.equal((await repository.getByRouteTargetId('route-1'))?.status, 'unknown');
 		assert.equal((await repository.getByRouteTargetId('route-2'))?.status, 'unknown');
 		const providerAudit = (await repository.listAudit('route-2')).find((row) => row.actor_id === 'admin');
-		assert.match(providerAudit?.snapshot_json ?? '', /provider_subject_changed:endpoints/u);
+		assert.deepEqual(JSON.parse(providerAudit?.snapshot_json ?? 'null'), {
+			v: 2,
+			event: 'invalidated',
+			reason: 'provider_subject_changed:endpoints',
+			previous_status: 'verified',
+			subject_fingerprint: FINGERPRINT_B,
+		});
+		assert.equal(
+			await repository.invalidateForProvider('provider-1', {
+				id: 'invalidate-provider-again',
+				actorId: 'admin',
+				nowIso: '2026-08-30T03:00:00.000Z',
+				reason: 'provider_subject_changed:endpoints',
+			}),
+			0,
+		);
+		assert.equal((await repository.listAudit('route-2')).length, 2);
 	} finally {
 		database.close();
 	}
