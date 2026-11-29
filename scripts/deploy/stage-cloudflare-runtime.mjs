@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, posix, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { gunzipSync } from "node:zlib";
 
 export function preservedAdminConfig(settings, runtime, root, account) {
@@ -123,6 +123,36 @@ export function retainedAssetPath(path) {
 	return path.startsWith("docs-assets/") ? "/" + path : "/web-assets/" + path;
 }
 
+export function regenerateSourceIndexes(manifest, assets, generators) {
+	for (const [path, bytes] of [
+		[
+			"sources/index.html",
+			generators.sourceIndexBytes(manifest.sourceDelivery),
+		],
+		[
+			"sources/index.json",
+			generators.sourceCatalogBytes(manifest.sourceDelivery),
+		],
+	]) {
+		const expected = manifest.files.find((file) => file.path === path);
+		assert.ok(expected, "Source index missing from the release manifest");
+		assert.equal(bytes.length, expected.bytes);
+		assert.equal(
+			createHash("sha256").update(bytes).digest("hex"),
+			expected.sha256,
+		);
+		mkdirSync(join(assets, "sources"), { recursive: true });
+		writeFileSync(join(assets, path), bytes);
+	}
+}
+
+export function redactCommandOutput(output, env) {
+	for (const [name, value] of Object.entries(env))
+		if (/TOKEN|SECRET|PASSWORD|PRIVATE_KEY|API_KEY/.test(name) && value)
+			output = output.replaceAll(value, "[redacted]");
+	return output;
+}
+
 async function main() {
 	const root = resolve(process.env.STAGE_SOURCE_ROOT || "."),
 		target = process.env.STAGE_TARGET;
@@ -203,6 +233,13 @@ async function main() {
 			(result.stdout || "") + (result.stderr || ""),
 			{ mode: 0o600 },
 		);
+		if (result.status !== 0)
+			console.error(
+				redactCommandOutput(
+					(result.stdout || "") + (result.stderr || ""),
+					env,
+				).slice(-2500),
+			);
 		assert.equal(
 			result.status,
 			0,
@@ -263,6 +300,10 @@ async function main() {
 				writeFileSync(path, data);
 			}
 		}
+		const generators = await import(
+			pathToFileURL(join(root, "packages/web/scripts/source-delivery.mjs")).href
+		);
+		regenerateSourceIndexes(manifest, join(directory, "assets"), generators);
 		writeFileSync(join(directory, "manifest.json"), bytes);
 		writeFileSync(
 			join(directory, "manifest.sha256"),

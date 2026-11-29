@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { createHash } from "node:crypto";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
 	preservedAdminConfig,
+	regenerateSourceIndexes,
+	redactCommandOutput,
 	retainedAssetPath,
 	verifyStagedVersion,
 } from "./stage-cloudflare-runtime.mjs";
@@ -176,4 +182,56 @@ test("zero traffic verification rejects traffic, source, credential-name, target
 			verifyStagedVersion(f.before, f.staged, f.versions, "source"),
 		);
 	}
+});
+
+test("composed source indexes replace the current-only indexes and must match the exact release hashes", () => {
+	const root = mkdtempSync(join(tmpdir(), "staged-source-"));
+	const html = Buffer.from("combined html"),
+		json = Buffer.from("combined json");
+	const manifest = {
+		sourceDelivery: { currentArchive: "current", archives: ["old", "current"] },
+		files: [
+			["sources/index.html", html],
+			["sources/index.json", json],
+		].map(([path, bytes]) => ({
+			path,
+			bytes: bytes.length,
+			sha256: createHash("sha256").update(bytes).digest("hex"),
+		})),
+	};
+	const generators = {
+		sourceIndexBytes: (delivery) => {
+			assert.equal(delivery.archives.length, 2);
+			return html;
+		},
+		sourceCatalogBytes: () => json,
+	};
+	try {
+		regenerateSourceIndexes(manifest, root, generators);
+		assert.deepEqual(readFileSync(join(root, "sources/index.html")), html);
+		assert.deepEqual(readFileSync(join(root, "sources/index.json")), json);
+		assert.throws(() =>
+			regenerateSourceIndexes(manifest, root, {
+				...generators,
+				sourceCatalogBytes: () => Buffer.from("wrong"),
+			}),
+		);
+	} finally {
+		rmSync(root, { recursive: true, force: true });
+	}
+});
+
+test("failed command diagnostics retain the error while redacting credentials before truncation", () => {
+	const result = redactCommandOutput(
+		"API failure token-value secret-value key-value at worker.js",
+		{
+			CLOUDFLARE_API_TOKEN: "token-value",
+			OIDC_SECRET: "secret-value",
+			DEEPSEEK_API_KEY: "key-value",
+		},
+	);
+	assert.equal(
+		result,
+		"API failure [redacted] [redacted] [redacted] at worker.js",
+	);
 });
