@@ -29,13 +29,24 @@ export function parseSessionMessage(value: unknown): SessionMessage | null {
 	}
 }
 
-/** Only an ephemeral event id and action are stored; identity and credentials remain on the server. */
-export function notifySessionChanged(change: SessionChange): void {
-	const message: SessionMessage = {
+function createSessionMessage(change: SessionChange): SessionMessage {
+	return {
 		type: SESSION_EVENT,
 		change,
 		id: crypto.randomUUID(),
 	}
+}
+
+function rememberMessageId(ids: Set<string>, id: string): void {
+	ids.add(id)
+	if (ids.size > 32) {
+		const oldest = ids.values().next().value
+		if (oldest) ids.delete(oldest)
+	}
+}
+
+/** Only an ephemeral event id and action are stored; identity and credentials remain on the server. */
+function publishSessionMessage(message: SessionMessage): void {
 	window.dispatchEvent(new CustomEvent(SESSION_EVENT, { detail: message }))
 	try {
 		const channel = new BroadcastChannel(SESSION_CHANNEL)
@@ -52,19 +63,15 @@ export function notifySessionChanged(change: SessionChange): void {
 	}
 }
 
-export function subscribeSessionChanges(
-	onChange: (change: SessionChange) => void
+function subscribeSessionMessages(
+	onMessage: (message: SessionMessage) => void
 ): () => void {
 	const seen = new Set<string>()
 	const receive = (value: unknown): void => {
 		const message = parseSessionMessage(value)
 		if (!message || seen.has(message.id)) return
-		seen.add(message.id)
-		if (seen.size > 32) {
-			const oldest = seen.values().next().value
-			if (oldest) seen.delete(oldest)
-		}
-		onChange(message.change)
+		rememberMessageId(seen, message.id)
+		onMessage(message)
 	}
 	const local = (event: Event) =>
 		receive((event as CustomEvent<unknown>).detail)
@@ -89,5 +96,38 @@ export function subscribeSessionChanges(
 		window.removeEventListener(SESSION_EVENT, local)
 		window.removeEventListener('storage', storage)
 		channel?.close()
+	}
+}
+
+export function notifySessionChanged(change: SessionChange): void {
+	publishSessionMessage(createSessionMessage(change))
+}
+
+export function subscribeSessionChanges(
+	onChange: (change: SessionChange) => void
+): () => void {
+	return subscribeSessionMessages((message) => onChange(message.change))
+}
+
+type SessionChangeClient = {
+	notify: (change: SessionChange) => void
+	subscribe: (onChange: (change: SessionChange) => void) => () => void
+}
+
+/** The publishing session already confirmed its result; all other listeners must still revalidate. */
+export function createSessionChangeClient(): SessionChangeClient {
+	const sent = new Set<string>()
+	return {
+		notify(change) {
+			const message = createSessionMessage(change)
+			// Remember before synchronous local delivery and asynchronous transport echoes.
+			rememberMessageId(sent, message.id)
+			publishSessionMessage(message)
+		},
+		subscribe(onChange) {
+			return subscribeSessionMessages((message) => {
+				if (!sent.has(message.id)) onChange(message.change)
+			})
+		},
 	}
 }
