@@ -36,6 +36,7 @@ import { createConnection, createServer as createTcpServer } from 'node:net';
 import { startNativePostgres } from '../../../packages/core/src/test-support/postgres-native-cluster.mjs';
 import { startJournalCommitAckDropProxyV381 } from '../../../packages/core/src/test-support/postgres-journal-commit-ack-proxy-v381.mjs';
 import { grantPg73RuntimeFixture, listPg73Migrations } from './pg73-native-fixture.mjs';
+import { registerCurrentRoutingOracleFixture } from './pg73-current-routing-oracle-fixture.mjs';
 import { activatePostgresBuyerSplitV348 } from './activate-postgres-buyer-split-v348.ts';
 import { grantPostgresBuyerSplitV348 } from './grant-postgres-buyer-split-v348.ts';
 import { activatePostgresBuyerGuardrailSplitV349 } from './activate-postgres-buyer-guardrail-split-v349.ts';
@@ -116,6 +117,7 @@ async function denied(work,code='42501') {
 }
 
 const runtimeSources=[
+ 'scripts/db/cutover/pg73-current-routing-oracle-fixture.mjs',
 
  'packages/proxy/src/services/complete-chat-credential-free-dispatch-v400.ts',
  'packages/proxy/src/services/complete-chat-credential-free-dispatch-v400.test.ts',
@@ -209,7 +211,8 @@ test('v400 personal auth, credential-free routing, response observation and reco
       ]};
     const stage=(name,detail={})=>{report.stages.push({name,result:'PASS',...detail});
      if(name.startsWith('v400-')||name.startsWith('actual-worker')||name.startsWith('actual-no-fetch-runner'))process.stdout.write(`stage=${name}\n`);};
-    const clients=[];let failure;
+    const clients=[];
+    let currentRoutingOracle;let failure;
     try {
       assert.match(cluster.binaryVersion,/PostgreSQL\) 18\.6/u);
       const passwords=Object.fromEntries(Object.keys(roles).map(x=>[
@@ -740,6 +743,8 @@ test('v400 personal auth, credential-free routing, response observation and reco
 
       const urls=Object.fromEntries(Object.entries(roles).map(([name,role])=>[
         name,`postgres://${role}:${passwords[name]}@127.0.0.1:${cluster.port}/postgres?sslmode=disable`]));
+      currentRoutingOracle = registerCurrentRoutingOracleFixture({ cluster, migrator, migratorUrl, runtimeUrl: urls.runtime });
+      report.routingOracle = { database: 'separate owned current-schema database', source: 'PG73 routing rows', frozenCatalogUnchanged: true };
       const wireRequests=[];
       const closedPaths=[];
       const pendingResponses=new Map();
@@ -1317,6 +1322,8 @@ test('v400 personal auth, credential-free routing, response observation and reco
     }catch(error){failure=error;report.status='FAIL';report.failure={message:String(error?.stack??error).slice(0,7000),
      sqlstate:error?.code??null,detail:typeof error?.detail==='string'?error.detail.slice(0,10000):null,constraint:error?.constraint_name??null};}
     finally{
+      try { await currentRoutingOracle?.close(); }
+      catch (error) { failure ??= error; report.status='FAIL'; report.routingOracleCleanup='FAIL'; }
       await Promise.allSettled(clients.map(client=>client.end({timeout:1})));
       try{await cluster.cleanup();report.cleanup='PASS';}
       catch(error){report.cleanup='FAIL';report.cleanupError=String(error);failure??=error;}

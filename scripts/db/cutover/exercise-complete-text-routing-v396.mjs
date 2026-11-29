@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID, createHash } from 'node:crypto';
-import { createPostgresStorageContext } from '../../../packages/core/src/storage/context.ts';
+import { openCurrentRoutingOracleFixture } from './pg73-current-routing-oracle-fixture.mjs';
 import { computeRouteDataPolicySubjectFingerprintFromRows } from '../../../packages/core/src/route-data-policy.ts';
 import { resetRouteStrategyCacheForTests } from '../../../packages/core/src/lib/route-strategy-system-config.ts';
 import { createFinalChatQuoteSnapshot } from '../../../packages/proxy/src/services/chat-final-quote-input.ts';
@@ -43,7 +43,7 @@ export async function exerciseCompleteTextRoutingV396({migrator,verifier,cap,com
   }
  };
  await attestSources();
- const storage=await createPostgresStorageContext(urls.runtime,{max:1,prepare:false,fetch_types:false,connect_timeout:3,idle_timeout:0,max_lifetime:0,backoff:false,onnotice(){}});
+ const {storage,synchronize}=await openCurrentRoutingOracleFixture({auditor:migrator,runtimeConnectionString:urls.runtime});
  clients.push(storage.client.raw);const repos=storage.repositories;
  const make=async()=>{
   const body={model:'v396-alpha',models:['v396-alpha','v396-beta'],messages:[{role:'user',content:'hello'}],max_completion_tokens:300};
@@ -57,7 +57,7 @@ export async function exerciseCompleteTextRoutingV396({migrator,verifier,cap,com
  };
  const project=async(f,connection=urls.projector)=>readPostgresCompleteTextRoutingProjectionV396({projectorConnectionString:connection,quote:f.quote,finalQuoteInput:f.input});
  const attest=()=>attestCompleteTextRoutingV396({verifierConnectionString:urls.verifier,modelIds:['v396-alpha','v396-beta']});
- const actual=async()=>Promise.all(['v396-alpha','v396-beta'].map(modelId=>resolveRoutesForSurface(repos,{modelId,routeGroup:'default',requestProtocol:'openai',requestOperation:'chat'})));
+ const actual=async()=>{await synchronize();return Promise.all(['v396-alpha','v396-beta'].map(modelId=>resolveRoutesForSurface(repos,{modelId,routeGroup:'default',requestProtocol:'openai',requestOperation:'chat'})));};
  await attest();const first=await make();const projection=await project(first);const oracle=await actual();
  assert.deepEqual(projection.candidates.map(c=>c.routes.map(r=>r.targetId)),oracle.map(c=>c.routes.map(r=>r.targetId)));
  assert.deepEqual(projection.candidates.map(c=>c.routes.map(r=>r.targetId)),[['v396-route-y','v396-route-z'],['v396-route-beta']]);
@@ -69,7 +69,7 @@ export async function exerciseCompleteTextRoutingV396({migrator,verifier,cap,com
   await migrator.unsafe(`UPDATE ${g}.models SET route_policy=$1 WHERE id='v396-alpha'`,[JSON.stringify({strategy:'weight_priority',rules:{' OPENAI.CHAT : DEFAULT ':{strategy:strategy.toUpperCase()}}})]);
   await migrator.unsafe(`UPDATE ${g}.route_pools SET tier_strategies=$1 WHERE id='v396-pool-a'`,[JSON.stringify({'20':'weighted_random','bad':'ignored',' 10 ':'hash_affinity'})]);
   await attestSources();await attest();const f=await make(),p=await project(f);resetRouteStrategyCacheForTests();
-  const legacy=await buildModelFallbackPlan(repos,{modelIds:['v396-alpha','v396-beta'],body:f.body,requestProtocol:'openai',requestOperation:'chat'});assert.equal(legacy.ok,true,JSON.stringify(legacy));
+  await synchronize();const legacy=await buildModelFallbackPlan(repos,{modelIds:['v396-alpha','v396-beta'],body:f.body,requestProtocol:'openai',requestOperation:'chat'});assert.equal(legacy.ok,true,JSON.stringify(legacy));
   assert.equal(p.candidates[0].strategy.base,legacy.candidates[0].strategy.base);assert.equal(p.candidates[0].strategy.base,strategy);
   assert.deepEqual(p.candidates[0].strategy.tierOverrides,[...legacy.candidates[0].strategy.tierOverrides].map(([priority,strategy])=>({priority,strategy})));
   stage(`v396-actual-policy-parser-and-tier-oracle-${strategy}`);

@@ -10,7 +10,8 @@ import { startNativePostgres } from '../../../packages/core/src/test-support/pos
 import { pgCoreSchema } from '../../../packages/core/src/storage/drizzle/schema.pg.ts';
 import { insertRequestUsageAndChargeTxPg } from '../../../packages/core/src/db/postgres/critical-writes.impl.ts';
 import { chargeParams } from '../../../packages/core/src/test-support/postgres-financial-engine.mjs';
-import { grantPg73RuntimeFixture, listPg73Migrations } from './pg73-native-fixture.mjs';
+import { listPg73Migrations } from './pg73-native-fixture.mjs';
+import { grantPg73CurrentRuntimeFixture } from './pg73-current-runtime-fixture.mjs';
 
 const gateway = 'cinatoken_gateway';
 const quotes = 'cinatoken_economic_quotes';
@@ -160,7 +161,7 @@ test('dedicated buyer LOGIN runs the real v2 critical writer and ordinary runtim
       report.sourceSha256.fixture = digest(await readFile(new URL(import.meta.url)));
       const migratorUrl = `postgres://cinatoken_gateway_migrator:${migratorPassword}`
         + `@127.0.0.1:${cluster.port}/postgres`;
-      await grantPg73RuntimeFixture({ cluster, migrator, migratorUrl });
+      report.currentRuntimeSchema = await grantPg73CurrentRuntimeFixture({ cluster, migrator, migratorUrl });
       stage('formal-pg73-and-current-runtime-grant-installed');
 
       for (const [name, activation, value] of proposals) {
@@ -369,7 +370,7 @@ test('dedicated buyer LOGIN runs the real v2 critical writer and ordinary runtim
         logs: 0, events: 0, attempts: 0, receipt_spent: null });
       stage('runtime-forged-log-rolls-back-and-cannot-create-private-v2-event');
 
-      await grantPg73RuntimeFixture({ cluster, migrator, migratorUrl });
+      await grantPg73CurrentRuntimeFixture({ cluster, migrator, migratorUrl });
       const [rerun] = await migrator.unsafe(`SELECT
         pg_catalog.has_column_privilege('cinatoken_gateway_runtime',
           '${gateway}.users','budget_spent','UPDATE') AS runtime_spend_update,

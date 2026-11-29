@@ -21,7 +21,8 @@ import { createPostgresRepositories } from '../../../packages/core/src/storage/r
 import { createCompleteTextHolderWorkerV390 } from '../../../packages/proxy/src/runtime/complete-text-holder-worker-v390.ts';
 import { startNativePostgres } from '../../../packages/core/src/test-support/postgres-native-cluster.mjs';
 import { startJournalCommitAckDropProxyV381 } from '../../../packages/core/src/test-support/postgres-journal-commit-ack-proxy-v381.mjs';
-import { grantPg73RuntimeFixture, listPg73Migrations } from './pg73-native-fixture.mjs';
+import { listPg73Migrations } from './pg73-native-fixture.mjs';
+import { grantPg73CurrentRuntimeFixture } from './pg73-current-runtime-fixture.mjs';
 import { activatePostgresBuyerSplitV348 } from './activate-postgres-buyer-split-v348.ts';
 import { grantPostgresBuyerSplitV348 } from './grant-postgres-buyer-split-v348.ts';
 import { activatePostgresBuyerGuardrailSplitV349 } from './activate-postgres-buyer-guardrail-split-v349.ts';
@@ -144,8 +145,8 @@ test('v391 actual authentication and committed quote feed the real secretless pl
         +`@127.0.0.1:${cluster.port}/postgres`;
       // Keep original grant calls and rejection checks on the owned PG73 ledger.
       const grantPostgresRuntime = ({ DATABASE_URL }) =>
-        grantPg73RuntimeFixture({ cluster, migrator, migratorUrl: DATABASE_URL });
-      await grantPostgresRuntime({DATABASE_URL:migratorUrl});
+        grantPg73CurrentRuntimeFixture({ cluster, migrator, migratorUrl: DATABASE_URL });
+      report.currentRuntimeSchema = await grantPostgresRuntime({DATABASE_URL:migratorUrl});
       for(const [name,setting] of preliminary) {
         const body=await readFile(proposal(name),'utf8');
         report.sourceSha256[name]=sha(body);

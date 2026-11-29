@@ -23,7 +23,8 @@ import {
   buildFinancialConsumerDirectLoginGrant, FINANCIAL_CONSUMER_GRANT_ACTIVATION,
   FINANCIAL_CONSUMER_ROLE,
 } from './build-financial-consumer-direct-login-grant.ts';
-import { grantPg73RuntimeFixture, listPg73Migrations } from './pg73-native-fixture.mjs';
+import { listPg73Migrations } from './pg73-native-fixture.mjs';
+import { grantPg73CurrentRuntimeFixture, grantCurrentRecoveryWalletFixture } from './pg73-current-runtime-fixture.mjs';
 import { buildRequestParentDefaultAclActivation } from './build-request-parent-default-acl-activation.mjs';
 import { buildRequestParentProducerGrant } from './build-request-parent-producer-grant.mjs';
 import { buildImageFactJobProducerGrant } from './build-image-fact-job-producer-grant.mjs';
@@ -159,7 +160,7 @@ test('native PG18 HTTP multipart Images edits claim, fact/outbox/job and dedicat
         });
       }
       report.sourceSha256.formalMigrationCorpus = hash(corpus.join('\n'));
-      await grantPg73RuntimeFixture({ cluster, migrator, migratorUrl });
+      report.currentRuntimeSchema = await grantPg73CurrentRuntimeFixture({ cluster, migrator, migratorUrl });
       await migrator.begin(async tx => {
         await tx.unsafe("SET LOCAL cinatoken.recovery_log_guard_activation = 'reviewed-v1'");
         await tx.unsafe(await readFile(guardSwitch, 'utf8')).simple();
@@ -171,10 +172,11 @@ test('native PG18 HTTP multipart Images edits claim, fact/outbox/job and dedicat
       await activateProposal(migrator, 'cinatoken.request_dispatch_replay_reservations_activation', replayBase);
       await activateProposal(migrator, 'cinatoken.request_dispatch_replay_parent_gate_activation', replayGate);
       await activateProposal(migrator, ...proposals[2]);
-      await grantPg73RuntimeFixture({ cluster, migrator, migratorUrl });
+      await grantPg73CurrentRuntimeFixture({ cluster, migrator, migratorUrl });
       await bundle(migrator, await buildRequestParentProducerGrant({ activation: 'reviewed-direct-login-v1' }));
       await bundle(migrator, await buildImageFactJobProducerGrant({ activation: 'reviewed-direct-login-v1' }));
       await grantFinancialFixture(cluster.admin, migrator, passwords.financial);
+      await grantCurrentRecoveryWalletFixture({ cluster, migrator });
       stage('formal-schema-and-reviewed-local-roles', { formalMigrations: files.length });
 
       const gatewayKey = 'sk-native-image-http-' + randomUUID();

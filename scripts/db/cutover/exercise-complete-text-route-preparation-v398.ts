@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { comparableRoutePriceSortScore, resolveComparableRoutePrice } from '../../../packages/core/src/index';
 import { resetRouteStrategyCacheForTests } from '../../../packages/core/src/lib/route-strategy-system-config';
-import { createPostgresStorageContext } from '../../../packages/core/src/storage/context';
+import { openCurrentRoutingOracleFixture } from './pg73-current-routing-oracle-fixture.mjs';
 import type { PostgresDatabaseClient } from '../../../packages/core/src/storage/database-client';
 import type { FinalChatQuoteSnapshot } from '../../../packages/proxy/src/services/chat-final-quote-input';
 import { prepareCredentialFreeRouteAttemptsV398 } from '../../../packages/proxy/src/services/credential-free-route-attempts-v398';
@@ -57,9 +57,8 @@ export async function exerciseCompleteTextRoutePreparationV398(p: Params) {
 	const routing: OpenRouterSessionRouting = { sessionId: `owned-v398:${p.projection.quoteId}`, source: 'header',
 		stickyKeyDigest: null, stickySource: null, stickySuccessPolicy: null };
 	const resolvedSession = resolveOpenRouterStickyRouting(routing, body, 'chat');
-	const storage = await createPostgresStorageContext(p.runtimeConnectionString, {
-		max: 1, prepare: false, fetch_types: false, connect_timeout: 3, idle_timeout: 0,
-		max_lifetime: 0, backoff: false, onnotice() {},
+	const { storage, synchronize } = await openCurrentRoutingOracleFixture({
+		auditor: p.auditor, runtimeConnectionString: p.runtimeConnectionString,
 	});
 	assert.equal(storage.client.driver, 'postgres');
 	const runtime = storage.client as PostgresDatabaseClient;
@@ -146,6 +145,7 @@ export async function exerciseCompleteTextRoutePreparationV398(p: Params) {
 			}));
 		});
 		const compare = async (unit: number) => {
+			await synchronize();
 			const expected = await oracle(unit), actual = await prepare(unit);
 			const safe = actual.candidates.map(candidate => ({ candidateIndex: candidate.candidateIndex, modelId: candidate.modelId,
 				attempts: candidate.attempts.map(r => r.targetId), skippedByCircuit: candidate.skippedByCircuit,

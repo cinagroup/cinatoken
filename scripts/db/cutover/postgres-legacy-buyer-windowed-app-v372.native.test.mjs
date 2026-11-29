@@ -9,7 +9,8 @@ import { pgCoreSchema } from '../../../packages/core/src/storage/drizzle/schema.
 import { insertRequestUsageAndChargeTxPg } from '../../../packages/core/src/db/postgres/critical-writes.impl.ts';
 import { chargeParams } from '../../../packages/core/src/test-support/postgres-financial-engine.mjs';
 import { startNativePostgres } from '../../../packages/core/src/test-support/postgres-native-cluster.mjs';
-import { grantPg73RuntimeFixture, listPg73Migrations } from './pg73-native-fixture.mjs';
+import { listPg73Migrations } from './pg73-native-fixture.mjs';
+import { grantPg73CurrentRuntimeFixture } from './pg73-current-runtime-fixture.mjs';
 import { activatePostgresBuyerSplitV348 } from './activate-postgres-buyer-split-v348.ts';
 import { grantPostgresBuyerSplitV348 } from './grant-postgres-buyer-split-v348.ts';
 import { activatePostgresBuyerGuardrailSplitV349 } from './activate-postgres-buyer-guardrail-split-v349.ts';
@@ -136,7 +137,7 @@ test('v372 opt-in application writer composes v371 and v2 economic event',
 
       const migratorUrl = `postgres://cinatoken_gateway_migrator:${passwords.migrator}`
         + `@127.0.0.1:${cluster.port}/postgres`;
-      await grantPg73RuntimeFixture({ cluster, migrator, migratorUrl });
+      report.currentRuntimeSchema = await grantPg73CurrentRuntimeFixture({ cluster, migrator, migratorUrl });
       const economicProposals = [
         ['shared-key-quote-versions.sql', 'shared_key_quote_versions_activation'],
         ['shared-key-dispatch-quote-attempts.sql', 'shared_quote_attempt_activation'],
@@ -236,7 +237,7 @@ test('v372 opt-in application writer composes v371 and v2 economic event',
         'missing','bypass')`), '42501');
       stage('default-off-and-successor-ACL-revoke-raw-old-bypass', { acl });
 
-      await grantPg73RuntimeFixture({ cluster, migrator, migratorUrl });
+      await grantPg73CurrentRuntimeFixture({ cluster, migrator, migratorUrl });
       const [rerunAcl] = await migrator.unsafe(`SELECT
         pg_catalog.has_function_privilege('cinatoken_gateway_runtime',
           '${g}.settle_legacy_buyer_windowed_v371(text,text)',

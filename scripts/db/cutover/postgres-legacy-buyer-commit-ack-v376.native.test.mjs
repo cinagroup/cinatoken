@@ -12,7 +12,8 @@ import { observeLegacyBuyerCommitV376 } from '../../../packages/core/src/db/post
 import { commitAckProxy } from '../../../packages/core/src/test-support/postgres-commit-ack-proxy.mjs';
 import { chargeParams } from '../../../packages/core/src/test-support/postgres-financial-engine.mjs';
 import { startNativePostgres } from '../../../packages/core/src/test-support/postgres-native-cluster.mjs';
-import { grantPg73RuntimeFixture, listPg73Migrations } from './pg73-native-fixture.mjs';
+import { listPg73Migrations } from './pg73-native-fixture.mjs';
+import { grantPg73CurrentRuntimeFixture } from './pg73-current-runtime-fixture.mjs';
 import { activatePostgresBuyerSplitV348 } from './activate-postgres-buyer-split-v348.ts';
 import { grantPostgresBuyerSplitV348 } from './grant-postgres-buyer-split-v348.ts';
 import { activatePostgresBuyerGuardrailSplitV349 } from './activate-postgres-buyer-guardrail-split-v349.ts';
@@ -150,7 +151,7 @@ test('v376 lost buyer COMMIT response is read without financial replay',
 
       const migratorUrl = `postgres://cinatoken_gateway_migrator:${passwords.migrator}`
         + `@127.0.0.1:${cluster.port}/postgres`;
-      await grantPg73RuntimeFixture({ cluster, migrator, migratorUrl });
+      report.currentRuntimeSchema = await grantPg73CurrentRuntimeFixture({ cluster, migrator, migratorUrl });
       const economicProposals = [
         ['shared-key-quote-versions.sql', 'shared_key_quote_versions_activation'],
         ['shared-key-dispatch-quote-attempts.sql', 'shared_quote_attempt_activation'],
@@ -284,7 +285,7 @@ test('v376 lost buyer COMMIT response is read without financial replay',
         'missing','bypass')`), '42501');
       stage('default-off-and-successor-ACL-revoke-raw-old-bypass', { acl });
 
-      await grantPg73RuntimeFixture({ cluster, migrator, migratorUrl });
+      await grantPg73CurrentRuntimeFixture({ cluster, migrator, migratorUrl });
       const [rerunAcl] = await migrator.unsafe(`SELECT
         pg_catalog.has_function_privilege('cinatoken_gateway_runtime',
           '${g}.settle_legacy_buyer_windowed_v371(text,text)',
@@ -650,7 +651,9 @@ test('v376 lost buyer COMMIT response is read without financial replay',
         mutableExpected.chargeMicros = 2;
         mutableExpected.outcomes[0].evidence_sha256 = 'b'.repeat(64);
         releaseWrite();
-        await proxy.dropped;
+        await Promise.race([proxy.dropped, observed.then(outcome => {
+          throw new Error('Buyer writer finished before the expected COMMIT response drop', { cause: outcome.writeError });
+        })]);
         const outcome = await observed;
         assert.equal(outcome.kind, 'write_unacknowledged');
         assert.equal(outcome.financialFacts, 'confirmed');

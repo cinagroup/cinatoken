@@ -11,7 +11,8 @@ import { createPostgresStorageContext } from '../../../packages/core/src/storage
 import { startNativePostgres } from '../../../packages/core/src/test-support/postgres-native-cluster.mjs';
 import { resolveRoutesForSurface, resolveRouteResultsFromRows } from '../../../packages/proxy/src/services/model-router.ts';
 import { buildModelFallbackPlan } from '../../../packages/proxy/src/services/model-fallback-plan.ts';
-import { grantPg73RuntimeFixture, listPg73Migrations } from './pg73-native-fixture.mjs';
+import { listPg73Migrations } from './pg73-native-fixture.mjs';
+import { grantPg73CurrentRuntimeFixture } from './pg73-current-runtime-fixture.mjs';
 
 const root = new URL('../../../', import.meta.url);
 const fixtureUrl = new URL(import.meta.url);
@@ -143,7 +144,7 @@ test('v393 genuine quote/planner manifest includes a valid route excluded by the
       }
       report.formalMigrations = { files: names.length, sha256: sha(corpus.join('\n')) };
       const migratorUrl = `postgres://cinatoken_gateway_migrator:${passwords.migrator}@127.0.0.1:${cluster.port}/postgres`;
-      await grantPg73RuntimeFixture({ cluster, migrator, migratorUrl });
+      report.currentRuntimeSchema = await grantPg73CurrentRuntimeFixture({ cluster, migrator, migratorUrl });
       for (const [name, flag] of overlays) {
         const sql = await readFile(new URL(`packages/core/migrations-proposals/postgres/${name}`, root), 'utf8');
         await migrator.begin(async tx => {

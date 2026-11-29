@@ -94,7 +94,7 @@ async function provisionFixture(admin, migrator, password) {
     }
     // Fixture-only wallet extension: the review-only PG73 role catalogue is frozen.
     // No LOGIN grant or production activation is emitted by this test.
-    await tx.unsafe(`GRANT SELECT (budget_max, wallet_spent), UPDATE (wallet_spent)
+    await tx.unsafe(`GRANT SELECT (budget_max, wallet_spent)
       ON TABLE ${schema}.users TO ${FINANCIAL_RECOVERY_ROLE}`);
     for (const signature of RECOVERY_FUNCTION_GRANTS) {
       assert.ok((await tx.unsafe('SELECT pg_catalog.to_regprocedure($1)::text AS oid', [`${schema}.${signature}`]))[0].oid,
@@ -178,6 +178,7 @@ test('native PG18 current-schema financial consumer direct LOGIN and least-privi
       await denied(() => consumerRaw.unsafe(`SELECT * FROM ${schema}.api_keys LIMIT 1`), 'full key select');
       await assert.rejects(consumerRaw.unsafe('SET ROLE cinatoken_gateway_runtime'), error => error?.code === '42501');
       await denied(() => consumerRaw.unsafe(`UPDATE ${schema}.users SET wallet_granted=100 WHERE id='none'`), 'wallet credit mutation');
+      await denied(() => consumerRaw.unsafe(`UPDATE ${schema}.users SET wallet_spent=100 WHERE id='none'`), 'wallet debit mutation');
       stage('cross-role-and-object-denials');
       const wrongOutcome = await createPostgresFinancialConsumer({ enabled: true,
         runtime: adapter(runtimeRaw), dispatchProducer: adapter(producerRaw), factProducer: adapter(migrator),
@@ -245,7 +246,7 @@ test('native PG18 current-schema financial consumer direct LOGIN and least-privi
       report.status = 'PASS';
     } catch (error) {
       report.status = 'FAIL'; report.fatal = summary(error);
-      const errors = (await cluster.readLog()).split('\n').filter(line => /ERROR:|FATAL:/.test(line));
+      const errors = (await cluster.readLog().catch(() => '')).split('\n').filter(line => /ERROR:|FATAL:/.test(line));
       console.error('Owned fixture database errors: ' + JSON.stringify(errors.slice(-20)));
       throw error;
     }

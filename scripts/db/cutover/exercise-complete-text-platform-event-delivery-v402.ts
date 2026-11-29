@@ -20,10 +20,10 @@ type Params = {
 const g = 'cinatoken_gateway', d = 'cinatoken_platform_delivery';
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u;
 
-/** Runs after all 143 frozen v400/v401 stages, using only their actual immutable
- * v388 events. The local queue stores UUIDs; it is not a Cloudflare broker. */
+/** Runs after the frozen v400 proof and before the current-schema v401 phase,
+ * using only actual immutable v388 events. The local queue stores UUIDs; it is not a Cloudflare broker. */
 export async function exerciseCompleteTextPlatformEventDeliveryV402(p: Params) {
- const beforePosts = p.providerPostCount(); assert.equal(beforePosts, 15);
+ const beforePosts = p.providerPostCount(); assert.equal(beforePosts, 13);
  const source = await p.auditor.unsafe(`SELECT event_id::text,terminal_id::text,request_id,payload_sha256
   FROM ${g}.complete_text_platform_outbox_v388 ORDER BY created_at,event_id`);
  // Five original closures plus the later actual v400 auth-reset closure.

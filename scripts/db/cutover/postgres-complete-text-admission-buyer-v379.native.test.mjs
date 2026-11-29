@@ -10,7 +10,8 @@ import { insertRequestUsageAndChargeTxPg } from '../../../packages/core/src/db/p
 import { chargeParams } from '../../../packages/core/src/test-support/postgres-financial-engine.mjs';
 import { computeRouteDataPolicySubjectFingerprintFromRows } from '../../../packages/core/src/route-data-policy.ts';
 import { startNativePostgres } from '../../../packages/core/src/test-support/postgres-native-cluster.mjs';
-import { grantPg73RuntimeFixture, listPg73Migrations } from './pg73-native-fixture.mjs';
+import { listPg73Migrations } from './pg73-native-fixture.mjs';
+import { grantPg73CurrentRuntimeFixture } from './pg73-current-runtime-fixture.mjs';
 import { activatePostgresBuyerSplitV348 } from './activate-postgres-buyer-split-v348.ts';
 import { grantPostgresBuyerSplitV348 } from './grant-postgres-buyer-split-v348.ts';
 import { activatePostgresBuyerGuardrailSplitV349 } from './activate-postgres-buyer-guardrail-split-v349.ts';
@@ -157,8 +158,8 @@ test('v379 real quote admission and narrow buyer writer boundary in one database
         + `@127.0.0.1:${cluster.port}/postgres`;
       // Keep original grant calls and rejection checks on the owned PG73 ledger.
       const grantPostgresRuntime = ({ DATABASE_URL }) =>
-        grantPg73RuntimeFixture({ cluster, migrator, migratorUrl: DATABASE_URL });
-      await grantPostgresRuntime({ DATABASE_URL: migratorUrl });
+        grantPg73CurrentRuntimeFixture({ cluster, migrator, migratorUrl: DATABASE_URL });
+      report.currentRuntimeSchema = await grantPostgresRuntime({ DATABASE_URL: migratorUrl });
       const economicProposals = [
         ['shared-key-quote-versions.sql', 'shared_key_quote_versions_activation'],
         ['shared-key-dispatch-quote-attempts.sql', 'shared_quote_attempt_activation'],

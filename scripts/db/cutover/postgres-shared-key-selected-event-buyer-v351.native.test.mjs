@@ -10,6 +10,7 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import { computeRouteDataPolicySubjectFingerprintFromRows } from '@octafuse/core';
 import { startNativePostgres } from '../../../packages/core/src/test-support/postgres-native-cluster.mjs';
 import { listPg73Migrations } from './pg73-native-fixture.mjs';
+import { installPg73CurrentRuntimeFixture, grantCurrentBuyerWalletFixture } from './pg73-current-runtime-fixture.mjs';
 import { pgCoreSchema } from '../../../packages/core/src/storage/drizzle/schema.pg.ts';
 import { createPostgresRepositories } from '../../../packages/core/src/storage/repositories-postgres.ts';
 import { insertRequestUsageAndChargeTxPg } from '../../../packages/core/src/db/postgres/critical-writes.impl.ts';
@@ -181,6 +182,7 @@ const formal = await listPg73Migrations();
         });
       }
       report.sourceSha256.formalMigrationCorpus = sha(corpus.join('\n'));
+      report.currentRuntimeSchema = await installPg73CurrentRuntimeFixture({ cluster, migrator });
       stage('formal-pg73-installed');
       await migrator.unsafe(`GRANT USAGE ON SCHEMA ${gateway} TO cinatoken_gateway_runtime;
         GRANT SELECT, UPDATE ON ${gateway}.api_keys,${gateway}.users,
@@ -384,6 +386,7 @@ const formal = await listPg73Migrations();
         await tx.unsafe(selectedGate).simple();
       });
       stage('selected-shared-key-event-gate-installs-after-buyer-login-successors');
+      await grantCurrentBuyerWalletFixture({ cluster, migrator });
       const buyerDb = { driver: 'postgres', raw: buyer,
         drizzle: drizzle(buyer, { schema: pgCoreSchema }) };
       await expectCode(runtime.unsafe(`UPDATE ${gateway}.users

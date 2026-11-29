@@ -510,6 +510,7 @@ export async function insertRequestUsageAndChargeTxPg(
 			await beginLegacyBuyerWindowedTransactionV372(tx, params.requestLog.id);
 		}
 		let requestWorkspaceId: string | null = null;
+		let keyUsageWritable = false;
 		if (recovery) {
 			// The recovery role has no direct UPDATE privilege on API keys. This
 			// narrow definer helper takes the same row lock in this transaction.
@@ -519,14 +520,16 @@ export async function insertRequestUsageAndChargeTxPg(
 				requestWorkspaceId = params.requestLog.workspaceId;
 			}
 		} else {
-			requestWorkspaceId =
-				(
-					await tx
-						.select({ workspaceId: pgApiKeysTable.workspaceId })
-						.from(pgApiKeysTable)
-						.where(eq(pgApiKeysTable.id, requiredApiKeyId))
-						.for('update')
-				)[0]?.workspaceId ?? null;
+			const [key] = await tx
+				.select({
+					workspaceId: pgApiKeysTable.workspaceId,
+					usageWritable: sql<boolean>`pg_catalog.has_column_privilege('cinatoken_gateway.api_keys', 'last_used_at', 'UPDATE')`,
+				})
+				.from(pgApiKeysTable)
+				.where(eq(pgApiKeysTable.id, requiredApiKeyId))
+				.for('update');
+			requestWorkspaceId = key?.workspaceId ?? null;
+			keyUsageWritable = key?.usageWritable === true;
 		}
 		if (requestWorkspaceId === null || requestWorkspaceId !== params.requestLog.workspaceId) {
 			throw new Error('Request log Workspace snapshot does not match API key');
@@ -697,7 +700,7 @@ export async function insertRequestUsageAndChargeTxPg(
 							.update(pgUsersTable)
 							.set({
 								budgetSpent: sql`ROUND(GREATEST(${pgUsersTable.budgetSpent} + (${pools.periodDeltaMicros}::numeric / 1000000::numeric), 0::numeric), 6)`,
-								walletSpent: sql`ROUND(GREATEST(${pgUsersTable.walletSpent} + (${pools.walletDeltaMicros}::numeric / 1000000::numeric), 0::numeric), 6)`,
+								...(pools.walletDeltaMicros !== 0 ? { walletSpent: sql`ROUND(GREATEST(${pgUsersTable.walletSpent} + (${pools.walletDeltaMicros}::numeric / 1000000::numeric), 0::numeric), 6)` } : {}),
 								updatedAt: now,
 							})
 							.where(
@@ -714,7 +717,7 @@ export async function insertRequestUsageAndChargeTxPg(
 						.update(pgUserBudgetReservationsTable)
 						.set({
 							settledMicros: ordinarySettlementMicros,
-							settledWalletMicros: walletSettledMicros,
+							...(walletSettledMicros !== Number(reservation.settledWalletMicros ?? 0) ? { settledWalletMicros: walletSettledMicros } : {}),
 							terminalReason: settlement.reason.slice(0, 128),
 							updatedAt: now,
 						})
@@ -764,7 +767,7 @@ export async function insertRequestUsageAndChargeTxPg(
 						.set({
 							budgetReservedMicros: sql`${pgUsersTable.budgetReservedMicros} - ${reservedMicros}`,
 							budgetSpent: sql`ROUND(GREATEST(${pgUsersTable.budgetSpent} + (${pools.periodDeltaMicros}::numeric / 1000000::numeric), 0::numeric), 6)`,
-							walletSpent: sql`ROUND(GREATEST(${pgUsersTable.walletSpent} + (${pools.walletDeltaMicros}::numeric / 1000000::numeric), 0::numeric), 6)`,
+							...(pools.walletDeltaMicros !== 0 ? { walletSpent: sql`ROUND(GREATEST(${pgUsersTable.walletSpent} + (${pools.walletDeltaMicros}::numeric / 1000000::numeric), 0::numeric), 6)` } : {}),
 							updatedAt: now,
 						})
 						.where(
@@ -783,7 +786,7 @@ export async function insertRequestUsageAndChargeTxPg(
 					.set({
 						state: settlement.mode === 'reserved' ? 'expired' : 'settled',
 						settledMicros: ordinarySettlementMicros,
-						settledWalletMicros: walletSettledMicros,
+						...(walletSettledMicros !== Number(reservation.settledWalletMicros ?? 0) ? { settledWalletMicros: walletSettledMicros } : {}),
 						terminalAt: now,
 						terminalReason: settlement.reason.slice(0, 128),
 						updatedAt: now,
@@ -969,8 +972,9 @@ export async function insertRequestUsageAndChargeTxPg(
 		} else {
 			await logInsert;
 		}
-		// Recovery owns settlement, not API-key metadata; its role cannot mutate keys.
-		if (!recovery && params.requestLog.apiKeyId) {
+		// The existing tenant-key lock also checks this optional metadata grant.
+		// Dedicated settlement roles keep their narrower financial permissions.
+		if (keyUsageWritable && params.requestLog.apiKeyId) {
 			await tx.update(pgApiKeysTable).set({ lastUsedAt: now }).where(eq(pgApiKeysTable.id, params.requestLog.apiKeyId));
 		}
 		if ((params.requestLog.providerAttempts?.length ?? 0) > 0) {
@@ -1024,7 +1028,7 @@ export async function insertRequestUsageAndChargeTxPg(
 				.update(pgUsersTable)
 				.set({
 					budgetSpent: sql`${pgUsersTable.budgetSpent} + ${String(userBudgetAmount(directPeriodMicros))}`,
-					walletSpent: sql`${pgUsersTable.walletSpent} + ${String(fromWallet)}`,
+					...(fromWallet !== 0 ? { walletSpent: sql`${pgUsersTable.walletSpent} + ${String(fromWallet)}` } : {}),
 					updatedAt: now,
 				})
 				.where(eq(pgUsersTable.id, params.userId));
