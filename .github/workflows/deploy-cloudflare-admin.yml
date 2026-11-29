@@ -2,6 +2,21 @@ name: Deploy Cloudflare unified console
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Production deploy or zero-traffic staging
+        type: choice
+        options: [deploy, stage-admin, stage-web]
+        default: deploy
+      source_sha:
+        description: Exact main commit to stage (40 characters)
+        type: string
+      web_ci_run:
+        description: Successful Web frontend push run for source_sha
+        type: string
+      web_manifest:
+        description: Gzip + base64 verified composed Web manifest (staging only)
+        type: string
 
 concurrency:
   group: deploy-cloudflare-unified-console-production
@@ -9,6 +24,7 @@ concurrency:
 
 jobs:
   deploy-admin:
+    if: inputs.mode == 'deploy'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -98,3 +114,97 @@ jobs:
       - name: Deploy unified console
         working-directory: packages/admin
         run: npx wrangler deploy --config wrangler.jsonc --keep-vars --tag "$GITHUB_SHA" --message "Web frontend migration release"
+
+  stage-runtime:
+    if: inputs.mode == 'stage-admin' || inputs.mode == 'stage-web'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ZONE_ID: bd42026e3facf3317ae32d55de5e2044
+      STAGE_SOURCE_SHA: ${{ inputs.source_sha }}
+      STAGE_SOURCE_ROOT: ${{ github.workspace }}/target
+      STAGE_OUTPUT_DIR: ${{ runner.temp }}/staged-runtime
+      STAGE_WEB_CI_RUN: ${{ inputs.web_ci_run }}
+      STAGE_WEB_MANIFEST: ${{ inputs.web_manifest }}
+      GH_TOKEN: ${{ github.token }}
+      DATABASE_DRIVER: postgres
+      HYPERDRIVE_ID: cdc40d8c00314529b3eb0e3f836db634
+    steps:
+      - name: Validate immutable source input
+        run: node -e 'require("node:assert/strict").match(process.env.STAGE_SOURCE_SHA, /^[a-f0-9]{40}$/)'
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: staging-tools
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ inputs.source_sha }}
+          path: target
+          fetch-depth: 0
+      - name: Require source from main history
+        working-directory: target
+        run: git merge-base --is-ancestor "$STAGE_SOURCE_SHA" origin/main
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: target/package-lock.json
+      - name: Verify staging guards
+        run: node --test --test-concurrency=1 staging-tools/scripts/deploy/stage-cloudflare-runtime.test.mjs
+      - name: Install locked target dependencies
+        working-directory: target
+        run: npm ci --ignore-scripts
+      - name: Create ephemeral Admin build placeholders
+        if: inputs.mode == 'stage-admin'
+        run: |
+          node <<'NODE'
+          const {appendFileSync} = require('node:fs'), {randomBytes} = require('node:crypto');
+          for (const name of ['CINATOKEN_OIDC_CLIENT_SECRET', 'CINATOKEN_OIDC_BRIDGE_SECRET', 'CINATOKEN_OIDC_TRANSACTION_SECRET', 'CINATOKEN_IDENTITY_EVENTS_SECRET', 'SHARED_KEY_ENCRYPTION_SECRET', 'DEEPSEEK_API_KEY']) {
+            const value = randomBytes(48).toString('base64url');
+            console.log('::add-mask::' + value); appendFileSync(process.env.GITHUB_ENV, name + '=' + value + '\n');
+          }
+          NODE
+      - name: Build Admin for zero-traffic staging
+        if: inputs.mode == 'stage-admin'
+        working-directory: target
+        run: |
+          npm run build -w @octafuse/core
+          npm run gen:wrangler -- --remote
+          npm run build:cf -w @octafuse/admin
+      - name: Restore the verified Web CI artifact
+        if: inputs.mode == 'stage-web'
+        working-directory: target
+        run: |
+          node -e 'require("node:assert/strict").match(process.env.STAGE_WEB_CI_RUN, /^[0-9]+$/)'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$STAGE_WEB_CI_RUN" > "$RUNNER_TEMP/web-run.json"
+          node <<'NODE'
+          const assert = require('node:assert/strict'), fs = require('node:fs');
+          const run = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/web-run.json'));
+          assert.equal(run.name, 'Web frontend'); assert.equal(run.event, 'push');
+          assert.equal(run.head_branch, 'main'); assert.equal(run.head_sha, process.env.STAGE_SOURCE_SHA);
+          assert.equal(run.conclusion, 'success');
+          NODE
+          gh run download "$STAGE_WEB_CI_RUN" --repo "$GITHUB_REPOSITORY" --name cinatoken-web --dir ".release/web/$STAGE_SOURCE_SHA"
+          node packages/web/scripts/package-release.mjs --verify "$STAGE_SOURCE_SHA"
+          node <<'NODE'
+          const assert = require('node:assert/strict'), fs = require('node:fs'), zlib = require('node:zlib');
+          const m = JSON.parse(zlib.gunzipSync(Buffer.from(process.env.STAGE_WEB_MANIFEST, 'base64'), {maxOutputLength: 4 * 1024 * 1024}));
+          assert.match(m.releaseId, /^production-console-[a-f0-9]{12}$/);
+          assert.equal(m.currentReleaseId, process.env.STAGE_SOURCE_SHA);
+          fs.cpSync('.release/web/' + process.env.STAGE_SOURCE_SHA, '.release/web/' + m.releaseId, {recursive: true});
+          NODE
+      - name: Upload and verify the zero-traffic version
+        env:
+          STAGE_MODE: ${{ inputs.mode }}
+        run: |
+          if [ "$STAGE_MODE" = stage-admin ]; then export STAGE_TARGET=admin; else export STAGE_TARGET=web; fi
+          node staging-tools/scripts/deploy/stage-cloudflare-runtime.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cinatoken-staged-${{ inputs.mode }}
+          path: ${{ runner.temp }}/staged-runtime/stage-report.json
+          if-no-files-found: error
