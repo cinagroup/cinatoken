@@ -1,4 +1,5 @@
 import { requestChargeSql } from '../request-charge-sql';
+import { sqliteRequestTimeCondition } from '../sqlite-request-time';
 import { queryDashboardOverview } from '../dashboard-overview';
 /**
  * D1：`api_key_request_logs` 读路径与插入语句构造。
@@ -163,6 +164,7 @@ export function createD1RequestLogsRepository(db: D1DatabaseClient): RequestLogs
 							.all<Record<string, unknown>>()
 					).results ?? [],
 				options,
+				'd1',
 			);
 		},
 		buildInsertRequestLogStatement,
@@ -422,13 +424,13 @@ export function createD1RequestLogsRepository(db: D1DatabaseClient): RequestLogs
 				bindValues.push(options.status);
 			}
 			if (options.startDate) {
-				conditions.push('created_at >= ?');
-				conditionsRl.push('rl.created_at >= ?');
+				conditions.push(sqliteRequestTimeCondition('created_at', '>=', bindValues.length + 1));
+				conditionsRl.push(sqliteRequestTimeCondition('rl.created_at', '>=', bindValues.length + 1));
 				bindValues.push(options.startDate);
 			}
 			if (options.endDate) {
-				conditions.push('created_at <= ?');
-				conditionsRl.push('rl.created_at <= ?');
+				conditions.push(sqliteRequestTimeCondition('created_at', '<=', bindValues.length + 1));
+				conditionsRl.push(sqliteRequestTimeCondition('rl.created_at', '<=', bindValues.length + 1));
 				bindValues.push(options.endDate);
 			}
 
@@ -467,7 +469,7 @@ export function createD1RequestLogsRepository(db: D1DatabaseClient): RequestLogs
 			status?: string;
 		}) {
 			const comparator = options.endExclusive ? '<' : '<=';
-			const conditions = [`created_at >= ?`, `created_at ${comparator} ?`];
+			const conditions = [sqliteRequestTimeCondition('created_at', '>=', 1), sqliteRequestTimeCondition('created_at', comparator, 2)];
 			const bindValues: unknown[] = [options.startDate, options.endDate];
 			if (options.userId) {
 				conditions.push('user_id = ?');
@@ -510,7 +512,7 @@ export function createD1RequestLogsRepository(db: D1DatabaseClient): RequestLogs
 
 		async getRequestActivityGroups(options) {
 			const comparator = options.endExclusive ? '<' : '<=';
-			const conditions = [`created_at >= ?`, `created_at ${comparator} ?`, 'user_id = ?', 'workspace_id = ?'];
+			const conditions = [sqliteRequestTimeCondition('created_at', '>=', 1), sqliteRequestTimeCondition('created_at', comparator, 2), 'user_id = ?', 'workspace_id = ?'];
 			const bindValues: unknown[] = [options.startDate, options.endDate, options.userId, options.workspaceId];
 			if (options.apiKeyId) {
 				conditions.push('api_key_id = ?');
@@ -579,7 +581,7 @@ export function createD1RequestLogsRepository(db: D1DatabaseClient): RequestLogs
 				timeseriesOffsetAnchor(options.endDate),
 			);
 			const comparator = options.endExclusive ? '<' : '<=';
-			const conditions = [`created_at >= ?`, `created_at ${comparator} ?`];
+			const conditions = [sqliteRequestTimeCondition('created_at', '>=', 2), sqliteRequestTimeCondition('created_at', comparator, 3)];
 			const bindValues: unknown[] = [shift, options.startDate, options.endDate];
 			if (options.userId) {
 				conditions.push('user_id = ?');
@@ -640,7 +642,7 @@ export function createD1RequestLogsRepository(db: D1DatabaseClient): RequestLogs
 				user_email,
 				COALESCE(SUM(total_tokens), 0) as total_tokens
 			 FROM api_key_request_logs
-			 WHERE created_at >= ? AND created_at <= ?
+			 WHERE ${sqliteRequestTimeCondition('created_at', '>=', 1)} AND ${sqliteRequestTimeCondition('created_at', '<=', 2)}
 			   AND user_email IN (${placeholders})
 			 GROUP BY bucket, user_email
 			 ORDER BY bucket ASC`,
@@ -653,15 +655,15 @@ export function createD1RequestLogsRepository(db: D1DatabaseClient): RequestLogs
 		async getThroughputLastMinute() {
 			const end = new Date();
 			const start = new Date(end.getTime() - 60 * 1000);
-			const startDate = start.toISOString().slice(0, 19).replace('T', ' ');
-			const endDate = end.toISOString().slice(0, 19).replace('T', ' ');
+			const startDate = start.toISOString();
+			const endDate = end.toISOString();
 			const row = await raw
 				.prepare(
 					`SELECT
 				COUNT(*) as request_count,
 				COALESCE(SUM(total_tokens), 0) as total_tokens
 			 FROM api_key_request_logs
-			 WHERE created_at >= ? AND created_at <= ?`,
+			 WHERE ${sqliteRequestTimeCondition('created_at', '>=', 1)} AND ${sqliteRequestTimeCondition('created_at', '<=', 2)}`,
 				)
 				.bind(startDate, endDate)
 				.first();
@@ -729,7 +731,7 @@ export function createD1RequestLogsRepository(db: D1DatabaseClient): RequestLogs
 				.prepare(
 					`SELECT
 				COUNT(DISTINCT CASE WHEN user_email IS NOT NULL AND user_email != '' THEN user_email END) as active_users
-			 FROM api_key_request_logs WHERE created_at >= ? AND created_at ${comparator} ?`,
+			 FROM api_key_request_logs WHERE ${sqliteRequestTimeCondition('created_at', '>=', 1)} AND ${sqliteRequestTimeCondition('created_at', comparator, 2)}`,
 				)
 				.bind(options.startDate, options.endDate)
 				.first<{ active_users: number }>();

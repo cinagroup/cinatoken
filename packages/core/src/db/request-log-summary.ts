@@ -3,6 +3,7 @@
  * 分组列只来自白名单，调用方输入从不拼进 SQL；筛选值全部走绑定参数。
  */
 import { sqlMoneyRound } from '../lib/money-precision';
+import { sqliteRequestTimeCondition } from './sqlite-request-time';
 import type {
 	RequestLogSummaryDimension,
 	RequestLogSummaryRow,
@@ -87,6 +88,10 @@ export function buildRequestLogSummaryQuery(
 	if (dialect === 'postgres') {
 		// ISO 带 Z，显式转 timestamptz，不依赖连接会话时区。
 		conditions.push('created_at >= ?::timestamptz', 'created_at < ?::timestamptz');
+		binds.push(options.startDate, options.endDate);
+	} else if (dialect === 'd1') {
+		conditions.push(sqliteRequestTimeCondition('created_at', '>=', binds.length + 1),
+			sqliteRequestTimeCondition('created_at', '<', binds.length + 2));
 		binds.push(options.startDate, options.endDate);
 	} else {
 		conditions.push('created_at >= ?', 'created_at < ?');

@@ -2,6 +2,7 @@ import {
 	assertManagementApiKeyAccount,
 	type ManagementApiKeyAccount,
 } from './management-api-keys-types';
+import { sqliteRequestTimeCondition } from './sqlite-request-time';
 
 export const ANALYTICS_METRICS = [
 	'request_count',
@@ -409,10 +410,13 @@ export function buildManagementAnalyticsQuery(
 		fields.push({ expression: metricExpression(dialect, metric), alias: metric });
 	}
 
-	const conditions = [
-		`rl.created_at >= ${bind(query.startDate)}`,
-		`rl.created_at < ${bind(query.endDate)}`,
-	];
+	const timeCondition = (comparison: '>=' | '<', value: string): string => {
+		const parameter = bind(value);
+		return dialect === 'd1'
+			? sqliteRequestTimeCondition('rl.created_at', comparison, values.length)
+			: `rl.created_at ${comparison} ${parameter}`;
+	};
+	const conditions = [timeCondition('>=', query.startDate), timeCondition('<', query.endDate)];
 	if (query.account.accountType === 'personal') {
 		conditions.push(
 			"w.scope_type = 'personal'",

@@ -70,10 +70,9 @@ export function escapeSqlLike(value: string): string {
 }
 
 /**
- * 把 ISO 8601 时刻转成 D1 / MySQL 比较用的 UTC 文本：毫秒非零时 `YYYY-MM-DD HH:mm:ss.SSS`，整秒时省略 `.000`。
- * D1 的 `created_at` 是秒级文本，按字典序比较：`'…:23' < '…:23.123'`，所以带毫秒的边界与秒级值比较正确；
- * 但整秒边界若写成 `'…:23.000'`，同一秒的秒级值（`'…:23'`）会被判为更小，起点那一秒被漏掉、终点那一秒被多算。
- * 整秒时去掉 `.000`，秒级值与边界相等，半开区间 `[start, end)` 的语义才与按毫秒比较一致。MySQL 的 DATETIME 按时间值比较，两种写法等价。
+ * 把 ISO 8601 时刻转成 MySQL 或旧调用方使用的 UTC 文本：毫秒非零时保留 `.SSS`，整秒时省略 `.000`。
+ * 省略整秒小数可兼容旧的秒级文本。此函数通过 Date 转换，只保留毫秒，不能单独解决 D1 混合存储格式的比较问题；
+ * D1 请求时间筛选使用 sqliteRequestTimeCondition，按 UTC 时刻保留微秒并复用已有绑定值。
  */
 export function isoToSqlUtcMillis(iso: string): string {
 	const text = new Date(iso).toISOString().slice(0, 23).replace('T', ' ');

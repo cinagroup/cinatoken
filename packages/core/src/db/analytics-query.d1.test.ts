@@ -197,6 +197,29 @@ test('D1 personal analytics rejects cross-user rows even inside an owner Workspa
 	}
 });
 
+test('D1 Management analytics uses exact mixed-format windows and retains account filters', async () => {
+	const database = new DatabaseSync(':memory:');
+	try {
+		createSchema(database);
+		database.exec(`
+			UPDATE api_key_request_logs SET created_at='2026-09-01 00:00:00.123000' WHERE id='gen-personal';
+			UPDATE api_key_request_logs SET created_at='2026-09-01T00:00:00.123001Z' WHERE id='gen-injected';
+		`);
+		for (const [startDate, endDate, expected] of [
+			['2026-09-01T00:00:00.122999Z', '2026-09-01T00:00:00.123001Z', '1'],
+			['2026-09-01 00:00:00.124000', '2026-09-01 00:00:00.125000', '0'],
+		] as const) {
+			const result = await repository(database).queryManagementAnalytics({
+				account: { accountType: 'personal', personalOwnerUserId: 'user-owner', organizationId: null },
+				metrics: ['request_count'], dimensions: [], filters: [], startDate, endDate, limit: 10,
+			});
+			assert.equal(result.rows[0]!.request_count, expected);
+		}
+	} finally {
+		database.close();
+	}
+});
+
 test('D1 Management analytics keeps identically named API keys as separate groups', async () => {
 	const database = new DatabaseSync(':memory:');
 	try {

@@ -27,7 +27,7 @@ describe('request log summary query', () => {
 		assert.match(sql, /provider_id IN \(\?, \?\) AND model_id = \? AND SUBSTR\(model_id, 1, LENGTH\(\?\)\) COLLATE BINARY = \?/);
 		assert.deepEqual(binds, [
 			'p1', 'p2', 'm1', 'mcp:', 'mcp:', 'default', 'success',
-			'2026-10-22 16:36:23.123', '2026-10-25 00:52:54', 1001, 0,
+			base.startDate, base.endDate, 1001, 0,
 		]);
 		// 所有输入值只出现在绑定参数里
 		assert.ok(!sql.includes('p1') && !sql.includes('default'));
@@ -43,7 +43,7 @@ describe('request log summary query', () => {
 	it('casts money to text on MySQL and leaves D1 numeric', () => {
 		const q = { ...base, groupBy: ['status' as const], routeGroup: 'default' };
 		assert.match(buildRequestLogSummaryQuery(q, 'mysql').sql, /CAST\(ROUND\(COALESCE\(SUM\(charged_wallet_cost\), 0\), 6\) AS CHAR\)/);
-		assert.doesNotMatch(buildRequestLogSummaryQuery(q, 'd1').sql, /CAST|::text/);
+		assert.doesNotMatch(buildRequestLogSummaryQuery(q, 'd1').sql, /AS CHAR|::text/);
 	});
 
 	it('groups by user and provider key, passes offset, and adds status-split metrics', () => {
