@@ -228,7 +228,7 @@ export function ActivityRequestList(props: {
 											<TableCell className='text-xs whitespace-nowrap'>
 												{formatAccountDate(row.createdAt, locale)}
 											</TableCell>
-											<TableCell className='max-w-44'>
+											<TableCell className='min-w-44 max-w-44'>
 												<RequestId
 													row={row}
 													disabled={props.disabled}
