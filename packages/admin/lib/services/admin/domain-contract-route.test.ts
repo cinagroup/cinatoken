@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import type { GatewayRepositories } from "@octafuse/core";
 import type { AdminBindings } from "@/lib/admin-env";
 import type { AdminPermission, AdminPrincipal } from "@/lib/admin-principal";
@@ -36,6 +36,7 @@ function fixture(
 		unavailable?: boolean;
 		providerId?: string;
 		modelId?: string;
+		catalogBaseUrl?: string;
 	} = {},
 ) {
 	const calls: { kind: string; args: unknown[] }[] = [];
@@ -136,6 +137,7 @@ function fixture(
 				: (options.principal ?? undefined),
 		CINATOKEN_ADMIN_MODELS_REQUIRE_ROUTE_POLICY_PRECONDITION:
 			options.requirePolicy,
+		CATALOG_BASE_URL: options.catalogBaseUrl,
 	} as unknown as AdminBindings;
 	return {
 		calls,
@@ -181,9 +183,30 @@ const privateResponse = (response: Response, status: number) => {
 	assert.equal(response.headers.get("Cache-Control"), "private, no-store");
 };
 
+function catalogFixture(t: TestContext, name: string, status = 200) {
+	const origin = `https://${name}.invalid`;
+	const requests: string[] = [];
+	t.mock.method(globalThis, "fetch", async (input: URL) => {
+		const url = new URL(String(input));
+		assert.equal(url.origin, origin);
+		assert.ok(
+			["/api/catalog/models", "/api/catalog/providers"].includes(url.pathname),
+		);
+		requests.push(url.pathname);
+		if (status !== 200) return new Response(null, { status });
+		return Response.json(
+			url.pathname.endsWith("/models")
+				? [{ id: "catalog-model", pricing: { usd: { tiers: [] } } }]
+				: [{ name: "Catalog Provider", vendor_key: "openai", endpoints: {} }],
+		);
+	});
+	return { origin, requests };
+}
+
 for (const domain of ["models", "providers"] as const) {
-	test(`${domain} real Hono sync returns additive batch ACK for a confirmed skipped selection`, async () => {
-		const f = fixture();
+	test(`${domain} real Hono sync returns additive batch ACK for a confirmed skipped selection`, async (t) => {
+		const catalog = catalogFixture(t, `sync-${domain}`);
+		const f = fixture({ catalogBaseUrl: catalog.origin });
 		const input =
 			domain === "models"
 				? { model_id: "model-1", fields: ["description"] }
@@ -209,6 +232,7 @@ for (const domain of ["models", "providers"] as const) {
 			),
 			false,
 		);
+		assert.deepEqual(catalog.requests, [`/api/catalog/${domain}`]);
 	});
 }
 
@@ -341,7 +365,10 @@ test("model CAS actual Hono: null/raw read-set and all fields/tags pass once to 
 			operation: "update",
 			id: "model-1",
 		});
-		assert.deepEqual(f.calls.map(call=>call.kind), ["model.read","model.cas"]);
+		assert.deepEqual(
+			f.calls.map((call) => call.kind),
+			["model.read", "model.cas"],
+		);
 		assert.deepEqual(f.calls[1], {
 			kind: "model.cas",
 			args: [
@@ -350,7 +377,7 @@ test("model CAS actual Hono: null/raw read-set and all fields/tags pass once to 
 					route_policy: null,
 					pricing_profile: null,
 					description: null,
-     note: null,
+					note: null,
 					display_name: "New",
 				},
 				expected,
@@ -592,9 +619,10 @@ test("DashScope resource preserves official body and binds ACK header to provide
 		);
 	}
 });
-test("partial imports acknowledge handled operation but preserve per-item failed/skipped results", async () => {
+test("partial imports acknowledge handled operation but preserve per-item failed/skipped results", async (t) => {
+	const catalog = catalogFixture(t, "partial-imports");
 	for (const domain of ["providers", "models"]) {
-		const f = fixture();
+		const f = fixture({ catalogBaseUrl: catalog.origin });
 		const response = await f.request(`${domain}/import`, "POST", {
 			ids: ["not-a-real-catalog-entry"],
 		});
@@ -605,6 +633,48 @@ test("partial imports acknowledge handled operation but preserve per-item failed
 		assert.deepEqual(body.data.skipped_existing, []);
 		assert.equal(body.data.failed.length, 1);
 		assert.equal(body.data.failed[0].id, "not-a-real-catalog-entry");
+	}
+	assert.deepEqual(catalog.requests, [
+		"/api/catalog/providers",
+		"/api/catalog/models",
+	]);
+});
+
+test("catalog outages reject import and sync without a successful ACK or storage writes", async (t) => {
+	for (const domain of ["models", "providers"]) {
+		for (const operation of ["import", "sync/apply"]) {
+			const catalog = catalogFixture(
+				t,
+				`offline-${domain}-${operation.replace("/", "-")}`,
+				503,
+			);
+			const f = fixture({ catalogBaseUrl: catalog.origin });
+			const input =
+				operation === "import"
+					? { ids: ["catalog-model"] }
+					: {
+							items: [
+								domain === "models"
+									? { model_id: "model-1", fields: ["description"] }
+									: { provider_id: "provider-1", fields: ["description"] },
+							],
+						};
+			const response = await f.request(`${domain}/${operation}`, "POST", input);
+			privateResponse(response, 503);
+			assert.equal((await json(response)).acknowledgement, undefined);
+			assert.equal(
+				f.calls.some(
+					(call) =>
+						/\.(?:insert|update)$/.test(call.kind) ||
+						["model.legacy", "model.tags", "model.cas"].includes(call.kind),
+				),
+				false,
+			);
+			assert.deepEqual(
+				catalog.requests,
+				Array(2).fill(`/api/catalog/${domain}`),
+			);
+		}
 	}
 });
 
