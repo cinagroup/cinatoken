@@ -12,7 +12,7 @@ import { cinatokenApi } from './api'
 import { CinaAuthPopupController, type LoginOptions } from './auth-popup'
 import { confirmsRestoredLogin } from './login-session'
 import { CinaTokenSessionController, type SessionSnapshot } from './session'
-import { notifySessionChanged, subscribeSessionChanges } from './session-events'
+import { createSessionChangeClient } from './session-events'
 import { subscribeSessionActivation } from './session-visibility'
 
 type SessionContextValue = SessionSnapshot & {
@@ -35,6 +35,7 @@ const SessionContext = createContext<SessionContextValue | null>(null)
 
 export function CinaTokenSessionProvider(props: { children: ReactNode }) {
 	const queryClient = useQueryClient()
+	const [changes] = useState(createSessionChangeClient)
 	const [controller] = useState(
 		() =>
 			new CinaTokenSessionController(cinatokenApi, async () => {
@@ -68,7 +69,7 @@ export function CinaTokenSessionProvider(props: { children: ReactNode }) {
 					)
 				)
 					throw new Error('session_unavailable')
-				notifySessionChanged('login')
+				changes.notify('login')
 			})
 	)
 	const session = useSyncExternalStore(
@@ -85,7 +86,7 @@ export function CinaTokenSessionProvider(props: { children: ReactNode }) {
 	useEffect(() => {
 		void controller.refresh()
 		const detachPopup = popup.attach()
-		const unsubscribe = subscribeSessionChanges((change) => {
+		const unsubscribe = changes.subscribe((change) => {
 			if (change === 'logout') {
 				popup.cancelLogin()
 				controller.clear()
@@ -102,7 +103,7 @@ export function CinaTokenSessionProvider(props: { children: ReactNode }) {
 			controller.dispose()
 			unsubscribeActivation()
 		}
-	}, [controller, popup])
+	}, [changes, controller, popup])
 
 	const value = useMemo<SessionContextValue>(
 		() => ({
@@ -118,7 +119,7 @@ export function CinaTokenSessionProvider(props: { children: ReactNode }) {
 				popup.cancelLogin()
 				await controller.logout()
 				if (controller.getSnapshot().status === 'unauthenticated')
-					notifySessionChanged('logout')
+					changes.notify('logout')
 			},
 			switchWorkspace: async (workspaceId: string) => {
 				await controller.switchWorkspace(workspaceId)
@@ -126,10 +127,10 @@ export function CinaTokenSessionProvider(props: { children: ReactNode }) {
 					controller.getSnapshot().workspaceContext?.currentWorkspace.id ===
 					workspaceId
 				)
-					notifySessionChanged('workspace')
+					changes.notify('workspace')
 			},
 		}),
-		[controller, popup, popupState, session]
+		[changes, controller, popup, popupState, session]
 	)
 
 	return (
