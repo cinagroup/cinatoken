@@ -15,7 +15,7 @@
 
 本轮发布核验见 [2026-09-27 checklist v402 部署记录](./releases/2026-09-27-checklist-v402.md)。
 
-CinaToken 内容站整合见 [2026-11-28 发布记录](./releases/2026-11-28-content-site-integration.md)；公开页面已发布，管理员导入预览仍待登录验收。
+CinaToken 内容站整合见 [2026-11-28 发布记录](./releases/2026-11-28-content-site-integration.md)；公开页面、目录接口与管理员导入预览均已完成验收。
 
 | 场景 | 文档 |
 |------|------|
