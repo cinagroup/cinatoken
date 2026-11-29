@@ -58,6 +58,8 @@ const en = {
 	requests: 'Requests',
 	tokens: 'Tokens',
 	cost: 'Charged cost',
+	settledCostHint:
+		'Uses final settlement records when available and recorded charges for older requests. Unknown upstream usage may be settled at the reserved amount.',
 	latency: 'Latency',
 	accountBudget: 'Account budget',
 	budgetHint: 'Account budget values are independent of the activity filters.',
@@ -133,7 +135,7 @@ const en = {
 	yes: 'Yes',
 	no: 'No',
 	chargedCurrency: 'Charged amount ({{currency}})',
-	totalUsd: 'Total cost snapshot (USD)',
+	totalUsd: 'Usage price snapshot (USD)',
 	upstreamUsd: 'Upstream cost snapshot (USD)',
 	fields: {
 		created_at: 'Created',
@@ -218,6 +220,8 @@ const zh: typeof en = {
 	requests: '请求',
 	tokens: 'Token 用量',
 	cost: '结算费用',
+	settledCostHint:
+		'优先使用最终结算记录；旧记录沿用原费用。上游用量无法确认时，可能按预留金额结算。',
 	latency: '延迟',
 	accountBudget: '账户预算',
 	budgetHint: '账户预算数值不受使用记录筛选影响。',
@@ -290,7 +294,7 @@ const zh: typeof en = {
 	yes: '是',
 	no: '否',
 	chargedCurrency: '结算金额（{{currency}}）',
-	totalUsd: '总成本快照（USD）',
+	totalUsd: '用量计价快照（USD）',
 	upstreamUsd: '上游成本快照（USD）',
 	fields: {
 		created_at: '创建时间',
@@ -382,6 +386,8 @@ const ja: typeof en = {
 	requests: 'リクエスト',
 	tokens: 'トークン',
 	cost: '請求額',
+	settledCostHint:
+		'最終精算記録を優先し、古いリクエストは記録済みの料金を使用します。上流の使用量を確認できない場合、予約額で精算されることがあります。',
 	latency: '遅延',
 	accountBudget: 'アカウント予算',
 	budgetHint: 'アカウント予算は履歴の絞り込み条件に影響されません。',
@@ -456,7 +462,7 @@ const ja: typeof en = {
 	yes: 'はい',
 	no: 'いいえ',
 	chargedCurrency: '請求額（{{currency}}）',
-	totalUsd: '総費用スナップショット（USD）',
+	totalUsd: '使用量の料金スナップショット（USD）',
 	upstreamUsd: '上流費用スナップショット（USD）',
 	fields: {
 		created_at: '作成日時',
@@ -546,6 +552,8 @@ const ko: typeof en = {
 	requests: '요청',
 	tokens: '토큰',
 	cost: '청구 비용',
+	settledCostHint:
+		'최종 정산 기록을 우선 사용하며 이전 요청은 기록된 요금을 유지합니다. 업스트림 사용량을 확인할 수 없으면 예약 금액으로 정산될 수 있습니다.',
 	latency: '지연',
 	accountBudget: '계정 예산',
 	budgetHint: '계정 예산 값은 사용 기록 필터와 무관합니다.',
@@ -621,7 +629,7 @@ const ko: typeof en = {
 	yes: '예',
 	no: '아니요',
 	chargedCurrency: '청구 금액 ({{currency}})',
-	totalUsd: '총 비용 스냅샷 (USD)',
+	totalUsd: '사용량 요금 스냅샷 (USD)',
 	upstreamUsd: '상위 비용 스냅샷 (USD)',
 	fields: {
 		created_at: '생성일',

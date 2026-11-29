@@ -11,6 +11,7 @@ export const userActivityRoutes = new Hono<UserEnv>();
 
 function activityQuery(c: Context<UserEnv>): UserActivityQuery {
 	return {
+		charge_basis: c.req.query('charge_basis'),
 		include_wallet: c.req.query("include_wallet"),
 		include_charge_allocation: c.req.query("include_charge_allocation"),
 		range: c.req.query("range"),
@@ -55,6 +56,7 @@ userActivityRoutes.get("/export.csv", async (c) => {
 		...(result.includesChargeAllocation
 			? { "X-CinaToken-Charge-Allocation": "v1" }
 			: {}),
+		...(result.includesSettledCharge ? { 'X-CinaToken-Charge-Basis': 'settled' } : {}),
 		"X-CinaToken-Export-Count": String(result.rowCount),
 		"X-CinaToken-Export-Total": String(result.total),
 		"X-CinaToken-Export-Truncated": String(result.truncated),

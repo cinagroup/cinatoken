@@ -36,7 +36,10 @@ function RequestId(props: {
 	const { t } = useTranslation()
 	if (!canOpenActivityGeneration(props.row))
 		return (
-			<code title={props.row.id} className='text-xs break-all'>
+			<code
+				title={props.row.id}
+				className='text-xs break-all whitespace-normal'
+			>
 				{props.row.id}
 			</code>
 		)
@@ -49,7 +52,7 @@ function RequestId(props: {
 			})}
 			disabled={props.disabled}
 			onClick={() => props.onDetails(props.row)}
-			className='text-primary focus-visible:ring-ring rounded font-mono text-xs break-all underline underline-offset-4 outline-none focus-visible:ring-2 disabled:opacity-50'
+			className='text-primary focus-visible:ring-ring max-w-full rounded text-left font-mono text-xs break-all whitespace-normal underline underline-offset-4 outline-none focus-visible:ring-2 disabled:opacity-50'
 		>
 			{props.row.id}
 		</button>

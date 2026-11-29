@@ -991,6 +991,8 @@ export interface RequestLogsRepository {
 		filter?: RequestLogsByKeyIdFilter,
 	): Promise<{ logs: RequestLogRow[]; total: number }>;
 	getRequestLogs(options: {
+		/** Opt-in final-debit view for Activity; omitted preserves recorded pricing. */
+		chargeBasis?: 'settled';
 		page?: number;
 		pageSize?: number;
 		/** Server-controlled resource boundary inherited from the owning Gateway Key. */
@@ -1025,6 +1027,8 @@ export interface RequestLogsRepository {
 		endDate?: string;
 	}): Promise<{ logs: RequestLogRow[]; total: number }>;
 	getRequestStatsByRange(options: {
+		/** Opt-in final-debit view for Activity; omitted preserves recorded pricing. */
+		chargeBasis?: 'settled';
 		startDate: string;
 		endDate: string;
 		endExclusive?: boolean;
@@ -1040,6 +1044,8 @@ export interface RequestLogsRepository {
 	}): Promise<RequestStatsByRangeRow>;
 	/** Bounded ordinary-user Activity aggregation; dimensions are fixed to public model/key/provider identifiers. */
 	getRequestActivityGroups(options: {
+		/** Opt-in final-debit view for Activity; omitted preserves recorded pricing. */
+		chargeBasis?: 'settled';
 		startDate: string;
 		endDate: string;
 		endExclusive?: boolean;
@@ -1054,6 +1060,8 @@ export interface RequestLogsRepository {
 		limit: number;
 	}): Promise<RequestActivityGroupRow[]>;
 	queryRequestTimeseries(options: {
+		/** Opt-in final-debit view for Activity; omitted preserves recorded pricing. */
+		chargeBasis?: 'settled';
 		startDate: string;
 		endDate: string;
 		endExclusive?: boolean;

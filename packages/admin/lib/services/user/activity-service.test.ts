@@ -305,6 +305,36 @@ function activityRepositories(
 	};
 }
 
+test("Settled Activity confirms the basis across lists, aggregates and CSV without exposing pricing internals", async () => {
+	const calls: Array<Record<string, unknown>> = [];
+	const repos = activityRepositories(calls);
+	const baseLogs = repos.requestLogs.getRequestLogs;
+	repos.requestLogs.getRequestLogs = async (options) => {
+		const result = await baseLogs(options);
+		return { ...result, logs: result.logs.map(row => ({ ...row,
+			charged_cost: 0, settled_charged_cost: "0.600000", charged_wallet_cost: 0.4,
+		})) };
+	};
+	const query = { charge_basis: "settled", include_charge_allocation: "true" };
+	const data = await listUserActivityService(repos, USER.id, KEY.workspace_id, query, Date.parse("2026-08-30T12:00:00.000Z"));
+	assert.equal(data!.chargeBasis, "settled");
+	assert.equal(data!.logs[0]!.chargedCost, 0.6);
+	assert.equal(data!.logs[0]!.chargedWalletCost, 0.4);
+	const costQueries = calls.filter(call => ["logs", "stats", "timeline"].includes(String(call.kind)) || String(call.kind).startsWith("groups:"));
+	assert.equal(costQueries.length, 6);
+	assert.ok(costQueries.every(call => call.chargeBasis === "settled"));
+	assert.equal(JSON.stringify(data).includes("settled_charged_cost"), false);
+	const exported = await exportUserActivityCsvService(repos, USER.id, KEY.workspace_id, query, Date.parse("2026-08-30T12:00:00.000Z"));
+	assert.equal(exported!.includesSettledCharge, true);
+	assert.match(exported!.csv, /"0\.6"/u);
+	assert.match(exported!.csv, /"0\.2","0\.4"\r\n/u);
+	assert.equal(exported!.csv.includes("must never leave"), false);
+	for (const raw of [undefined, null, "bad", -1, Infinity]) {
+		assert.throws(() => sanitizeUserActivityLog({ ...LOG, settled_charged_cost: raw } as RequestLogRow, new Map(), true, "settled"), /projection is unavailable/u);
+	}
+	assert.equal(sanitizeUserActivityLog({ ...LOG, settled_charged_cost: 0.6 }, new Map()).chargedCost, LOG.charged_cost);
+});
+
 test("Activity Generation detail is tenant-scoped and exposes only the shared safe projection", async () => {
 	const calls: Array<Record<string, unknown>> = [];
 	const repos = activityRepositories(calls);

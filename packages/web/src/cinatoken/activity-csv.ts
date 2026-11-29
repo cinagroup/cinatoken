@@ -59,8 +59,14 @@ function headerCount(headers: Headers, name: string): number {
 }
 
 export async function readActivityCsvResponse(
-	response: Response
+	response: Response,
+	expectedChargeBasis?: 'settled'
 ): Promise<ActivityCsvExport> {
+	if (
+		expectedChargeBasis &&
+		response.headers.get('X-CinaToken-Charge-Basis') !== expectedChargeBasis
+	)
+		invalid()
 	if (!/^text\/csv(?:;|$)/iu.test(response.headers.get('Content-Type') ?? ''))
 		invalid()
 	const encodedWorkspace = response.headers.get(

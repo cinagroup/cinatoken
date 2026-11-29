@@ -128,6 +128,11 @@ export function ActivitySummary(props: { data: ActivityData }) {
 					</p>
 				</SummaryCard>
 			</div>
+			{props.data.chargeBasis === 'settled' && (
+				<p className='text-muted-foreground text-xs leading-5'>
+					{t('cinatoken.account.activity.settledCostHint')}
+				</p>
+			)}
 			<ActivityBudgetCard
 				budget={budget}
 				currency={props.data.billingCurrency}

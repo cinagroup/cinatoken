@@ -248,7 +248,9 @@ export interface RequestLogRow {
 	standard_cost: number;
 	/** 计入用户预算与日志展示的费用 */
 	charged_cost: number;
-	/** 本次请求从永久池扣掉的部分；周期部分 = charged_cost − charged_wallet_cost */
+	/** Read-only, opt-in final-debit projection; not a stored pricing column. */
+	settled_charged_cost?: number | string;
+	/** 本次请求从永久池扣掉的部分；周期部分应从最终结算额减去该值。 */
 	charged_wallet_cost: number;
 	/** 请求当时选用的 `route_group` */
 	route_group: string;

@@ -202,6 +202,7 @@ export const activityTimelinePointSchema = z
 
 export const activityDataSchema = z
 	.object({
+		chargeBasis: z.literal('settled').optional(),
 		workspaceId: workspace,
 		billingCurrency: currency,
 		range: z

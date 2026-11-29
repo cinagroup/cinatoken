@@ -1,3 +1,4 @@
+import { requestChargeSql } from '../request-charge-sql';
 import { queryDashboardOverview } from '../dashboard-overview';
 /**
  * Postgres：`api_key_request_logs`（postgres.js + unsafe）。
@@ -193,6 +194,7 @@ export function createPostgresRequestLogsRepository(db: PostgresDatabaseClient):
 		},
 
 		async getRequestLogs(options: {
+			chargeBasis?: 'settled';
 			page?: number;
 			pageSize?: number;
 			workspaceId?: string;
@@ -304,7 +306,7 @@ export function createPostgresRequestLogsRepository(db: PostgresDatabaseClient):
 			const total = Number(countRows[0]?.total ?? 0);
 
 			const selectSql = sqlitePlaceholdersToPg(
-				`SELECT rl.*, u.external_system AS external_system
+				`SELECT rl.*, u.external_system AS external_system${options.chargeBasis === 'settled' ? `, ${requestChargeSql('settled', 'rl')} AS settled_charged_cost` : ''}
 				 FROM api_key_request_logs rl
 				 LEFT JOIN users u ON u.id = rl.user_id
 				 ${whereClause}
@@ -317,6 +319,7 @@ export function createPostgresRequestLogsRepository(db: PostgresDatabaseClient):
 		},
 
 		async getRequestStatsByRange(options: {
+			chargeBasis?: 'settled';
 			startDate: string;
 			endDate: string;
 			endExclusive?: boolean;
@@ -364,7 +367,7 @@ export function createPostgresRequestLogsRepository(db: PostgresDatabaseClient):
 				COALESCE(SUM(cache_write_tokens), 0)::bigint as cache_write_tokens,
 				COALESCE(SUM(total_tokens), 0)::bigint as total_tokens,
 				AVG(latency_ms) as avg_latency_ms,
-				COALESCE(${sqlMoneyRound('SUM(charged_cost)')}, 0) as charged_cost,
+				COALESCE(${sqlMoneyRound(`SUM(${requestChargeSql(options.chargeBasis)})`)}, 0) as charged_cost,
 				COALESCE(${sqlMoneyRound('SUM(metered_cost)')}, 0) as metered_cost,
 				COALESCE(${sqlMoneyRound('SUM(standard_cost)')}, 0) as standard_cost
 			 FROM api_key_request_logs WHERE ${conditions.join(' AND ')}`;
@@ -410,7 +413,7 @@ export function createPostgresRequestLogsRepository(db: PostgresDatabaseClient):
 				SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END)::bigint as success_count,
 				SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END)::bigint as error_count,
 				COALESCE(SUM(total_tokens), 0)::bigint as total_tokens,
-				COALESCE(${sqlMoneyRound('SUM(charged_cost)')}, 0) as charged_cost
+				COALESCE(${sqlMoneyRound(`SUM(${requestChargeSql(options.chargeBasis)})`)}, 0) as charged_cost
 			 FROM api_key_request_logs
 			 WHERE ${conditions.join(' AND ')}
 			 GROUP BY ${groupColumn}
@@ -421,6 +424,7 @@ export function createPostgresRequestLogsRepository(db: PostgresDatabaseClient):
 		},
 
 		async queryRequestTimeseries(options: {
+			chargeBasis?: 'settled';
 			startDate: string;
 			endDate: string;
 			endExclusive?: boolean;
@@ -459,7 +463,7 @@ export function createPostgresRequestLogsRepository(db: PostgresDatabaseClient):
 				COALESCE(SUM(cache_write_tokens), 0)::bigint as cache_write_tokens,
 				COALESCE(SUM(total_tokens), 0)::bigint as total_tokens,
 				AVG(latency_ms) as avg_latency_ms,
-				COALESCE(${sqlMoneyRound('SUM(charged_cost)')}, 0) as charged_cost
+				COALESCE(${sqlMoneyRound(`SUM(${requestChargeSql(options.chargeBasis)})`)}, 0) as charged_cost
 			 FROM api_key_request_logs
 			 WHERE ${conditions.join(' AND ')}
 			 GROUP BY 1

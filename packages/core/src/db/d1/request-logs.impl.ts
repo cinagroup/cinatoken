@@ -1,3 +1,4 @@
+import { requestChargeSql } from '../request-charge-sql';
 import { queryDashboardOverview } from '../dashboard-overview';
 /**
  * D1：`api_key_request_logs` 读路径与插入语句构造。
@@ -314,6 +315,7 @@ export function createD1RequestLogsRepository(db: D1DatabaseClient): RequestLogs
 		},
 
 		async getRequestLogs(options: {
+			chargeBasis?: 'settled';
 			page?: number;
 			pageSize?: number;
 			workspaceId?: string;
@@ -441,7 +443,7 @@ export function createD1RequestLogsRepository(db: D1DatabaseClient): RequestLogs
 
 			const rows = await raw
 				.prepare(
-					`SELECT rl.*, u.external_system AS external_system
+					`SELECT rl.*, u.external_system AS external_system${options.chargeBasis === 'settled' ? `, ${requestChargeSql('settled', 'rl')} AS settled_charged_cost` : ''}
 					 FROM api_key_request_logs rl
 					 LEFT JOIN users u ON u.id = rl.user_id
 					 ${whereClauseRl}
@@ -453,6 +455,7 @@ export function createD1RequestLogsRepository(db: D1DatabaseClient): RequestLogs
 		},
 
 		async getRequestStatsByRange(options: {
+			chargeBasis?: 'settled';
 			startDate: string;
 			endDate: string;
 			endExclusive?: boolean;
@@ -494,7 +497,7 @@ export function createD1RequestLogsRepository(db: D1DatabaseClient): RequestLogs
 				.prepare(
 					`SELECT
 				${REQUEST_STATS_SELECT_SQL},
-				COALESCE(${sqlMoneyRound('SUM(charged_cost)')}, 0) as charged_cost,
+				COALESCE(${sqlMoneyRound(`SUM(${requestChargeSql(options.chargeBasis)})`)}, 0) as charged_cost,
 				COALESCE(${sqlMoneyRound('SUM(metered_cost)')}, 0) as metered_cost,
 				COALESCE(${sqlMoneyRound('SUM(standard_cost)')}, 0) as standard_cost
 				 FROM api_key_request_logs WHERE ${conditions.join(' AND ')}`,
@@ -544,7 +547,7 @@ export function createD1RequestLogsRepository(db: D1DatabaseClient): RequestLogs
 						SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) as success_count,
 						SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END) as error_count,
 						COALESCE(SUM(total_tokens), 0) as total_tokens,
-						COALESCE(${sqlMoneyRound('SUM(charged_cost)')}, 0) as charged_cost
+						COALESCE(${sqlMoneyRound(`SUM(${requestChargeSql(options.chargeBasis)})`)}, 0) as charged_cost
 					 FROM api_key_request_logs
 					 WHERE ${conditions.join(' AND ')}
 					 GROUP BY ${groupColumn}
@@ -557,6 +560,7 @@ export function createD1RequestLogsRepository(db: D1DatabaseClient): RequestLogs
 		},
 
 		async queryRequestTimeseries(options: {
+			chargeBasis?: 'settled';
 			startDate: string;
 			endDate: string;
 			endExclusive?: boolean;
@@ -606,7 +610,7 @@ export function createD1RequestLogsRepository(db: D1DatabaseClient): RequestLogs
 					`SELECT
 				${bucketExpr} as bucket,
 				${REQUEST_TIMESERIES_SELECT_SQL},
-				COALESCE(${sqlMoneyRound('SUM(charged_cost)')}, 0) as charged_cost
+				COALESCE(${sqlMoneyRound(`SUM(${requestChargeSql(options.chargeBasis)})`)}, 0) as charged_cost
 			 FROM api_key_request_logs
 				 WHERE ${conditions.join(' AND ')}
 			 GROUP BY bucket

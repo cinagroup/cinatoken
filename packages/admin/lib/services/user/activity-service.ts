@@ -54,6 +54,7 @@ export type UserActivityRepositories = {
 };
 
 export type UserActivityQuery = {
+	charge_basis?: unknown;
 	include_wallet?: unknown;
 	include_charge_allocation?: unknown;
 	range?: unknown;
@@ -66,6 +67,7 @@ export type UserActivityQuery = {
 };
 
 export type NormalizedUserActivityQuery = {
+	chargeBasis?: 'settled';
 	includeWallet?: boolean;
 	includeChargeAllocation?: boolean;
 	range: UserActivityRange;
@@ -118,6 +120,7 @@ export type UserActivityTimelinePoint = {
 };
 
 export type UserActivityOutput = {
+	chargeBasis?: 'settled';
 	workspaceId: string;
 	billingCurrency: string;
 	range: {
@@ -181,6 +184,7 @@ export function normalizeUserActivityQuery(
 			: "7d";
 	const statusCandidate = boundedFilter(input.status, 32);
 	return {
+		...(input.charge_basis === 'settled' ? { chargeBasis: 'settled' as const } : {}),
 		...(input.include_wallet === "true" ? { includeWallet: true } : {}),
 		...(input.include_charge_allocation === "true"
 			? { includeChargeAllocation: true }
@@ -427,8 +431,13 @@ export function sanitizeUserActivityLog(
 	row: RequestLogRow,
 	ownedKeyNames: ReadonlyMap<string, string | null>,
 	includeChargeAllocation = false,
+	chargeBasis?: 'settled',
 ): UserActivityLog {
 	const apiKeyId = row.api_key_id ?? null;
+	const charge = chargeBasis === 'settled'
+		? recordedCharge(row.settled_charged_cost)
+		: row.charged_cost;
+	if (chargeBasis === 'settled' && charge === null) throw new TypeError('Settled Activity charge projection is unavailable');
 	return {
 		id: row.id,
 		apiKeyId,
@@ -442,11 +451,11 @@ export function sanitizeUserActivityLog(
 		inputTokens: safeCount(row.input_tokens),
 		outputTokens: safeCount(row.output_tokens),
 		totalTokens: safeCount(row.total_tokens),
-		chargedCost: safeAmount(row.charged_cost),
+		chargedCost: safeAmount(charge),
 		...(includeChargeAllocation && row.charged_wallet_cost !== undefined
 			? {
 					chargedWalletCost:
-						recordedCharge(row.charged_cost) === null
+						recordedCharge(charge) === null
 							? null
 							: recordedCharge(row.charged_wallet_cost),
 				}
@@ -477,6 +486,7 @@ function requestLogOptions(
 	return {
 		page,
 		pageSize,
+		...(query.chargeBasis ? { chargeBasis: query.chargeBasis } : {}),
 		userId,
 		workspaceId,
 		apiKeyId: query.apiKeyId,
@@ -495,6 +505,7 @@ function activityAggregateOptions(
 	window: { startAt: string; endAt: string },
 ) {
 	return {
+		...(query.chargeBasis ? { chargeBasis: query.chargeBasis } : {}),
 		startDate: window.startAt,
 		endDate: window.endAt,
 		endExclusive: true,
@@ -564,6 +575,7 @@ export async function listUserActivityService(
 	if (!user) return null;
 	const names = keyNameMap(keys);
 	return {
+		...(query.chargeBasis ? { chargeBasis: query.chargeBasis } : {}),
 		workspaceId,
 		billingCurrency: normalizeBillingCurrencyCode(billingCurrency),
 		range: { id: query.range, ...window },
@@ -597,7 +609,7 @@ export async function listUserActivityService(
 			status: key.status,
 		})),
 		logs: pageResult.logs.map((row) =>
-			sanitizeUserActivityLog(row, names, query.includeChargeAllocation),
+			sanitizeUserActivityLog(row, names, query.includeChargeAllocation, query.chargeBasis),
 		),
 		pagination: {
 			page: query.page,
@@ -645,6 +657,7 @@ export async function exportUserActivityCsvService(
 	truncated: boolean;
 	billingCurrency: string;
 	includesChargeAllocation: boolean;
+	includesSettledCharge: boolean;
 } | null> {
 	const query = {
 		...normalizeUserActivityQuery(input),
@@ -674,12 +687,13 @@ export async function exportUserActivityCsvService(
 	const rows = rawRows
 		.slice(0, EXPORT_ROW_LIMIT)
 		.map((row) =>
-			sanitizeUserActivityLog(row, names, query.includeChargeAllocation),
+			sanitizeUserActivityLog(row, names, query.includeChargeAllocation, query.chargeBasis),
 		);
 	const billingCurrency = normalizeBillingCurrencyCode(billingCurrencyRaw);
 	return {
 		csv: userActivityCsv(rows, billingCurrency, query.includeChargeAllocation),
 		includesChargeAllocation: query.includeChargeAllocation === true,
+		includesSettledCharge: query.chargeBasis === 'settled',
 		rowCount: rows.length,
 		total: firstPage.total,
 		truncated: firstPage.total > rows.length,
