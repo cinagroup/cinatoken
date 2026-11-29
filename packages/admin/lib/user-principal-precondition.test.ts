@@ -373,6 +373,7 @@ function fullAppFixture() {
 		is_account_default INTEGER NOT NULL DEFAULT 0, account_scope_key TEXT);
 		CREATE TABLE guardrail_versions (id TEXT PRIMARY KEY, guardrail_id TEXT,
 			version INTEGER, config_json TEXT, created_by_user_id TEXT, created_at TEXT);`);
+	const queries: string[] = [];
 	const state = {
 		prepares: 0,
 		sqlWrites: 0,
@@ -400,11 +401,15 @@ function fullAppFixture() {
 					},
 				};
 			},
-		} as unknown as D1PreparedStatement);
+		}) as unknown as D1PreparedStatement;
 	const raw = {
 		prepare: (sql: string) => {
 			state.prepares += 1;
-			if (state.workspaceUnavailable)
+			queries.push(sql);
+			if (
+				state.workspaceUnavailable &&
+				/\b(?:workspaces|workspace_memberships)\b/iu.test(sql)
+			)
 				throw new Error("workspace unavailable in fixture");
 			return statement(sql);
 		},
@@ -456,7 +461,7 @@ function fullAppFixture() {
 	});
 	const snapshot = () =>
 		database.prepare("SELECT * FROM workspaces ORDER BY id").all();
-	return { app, bindings, state, snapshot, database };
+	return { app, bindings, state, snapshot, database, queries };
 }
 
 test("actual createUserApp keeps a shared organization but rejects a stale user before workspace SQL", async () => {
@@ -653,6 +658,168 @@ test("actual logout rejects stale or malformed identity and skips unavailable wo
 		}
 		assert.equal(f.state.sessionDeletes, 4);
 		assert.equal(f.state.prepares, 0);
+		assert.equal(f.state.domainOperations, 0);
+	} finally {
+		f.database.close();
+	}
+});
+
+for (const unavailable of [false, true]) {
+	test(`identity discovery avoids workspace SQL and writes when workspace storage is ${unavailable ? "unavailable" : "healthy"}`, async () => {
+		const f = fullAppFixture();
+		try {
+			f.state.workspaceUnavailable = unavailable;
+			const before = f.snapshot();
+			for (const method of ["GET", "HEAD"]) {
+				const response = await f.app.request(
+					"/user/me",
+					{
+						method,
+						headers: {
+							...expected(BOB.userId),
+							Cookie: "cinatoken_workspace=unavailable-preference",
+						},
+					},
+					f.bindings(BOB)
+				);
+				assert.equal(response.status, 200);
+				if (method === "HEAD") assert.equal(await response.text(), "");
+				else {
+					const identity = (await response.json()) as {
+						data: UserPrincipal & {
+							organizations: { organizationId: string }[];
+						};
+					};
+					assert.equal(identity.data.userId, BOB.userId);
+					assert.equal(identity.data.subject, BOB.subject);
+					assert.equal(identity.data.isAdmin, false);
+					assert.deepEqual(identity.data.capabilities, BOB.capabilities);
+					assert.deepEqual(
+						identity.data.organizations.map((x) => x.organizationId),
+						["org-1"]
+					);
+				}
+			}
+			assert.equal(f.state.sqlWrites, 0);
+			assert.deepEqual(f.snapshot(), before);
+			assert.equal(
+				f.queries.some((sql) =>
+					/\b(?:workspaces|workspace_memberships)\b/iu.test(sql)
+				),
+				false
+			);
+		} finally {
+			f.database.close();
+		}
+	});
+}
+
+test("workspace storage failures still close workspace and domain APIs after identity discovery succeeds", async () => {
+	const f = fullAppFixture();
+	try {
+		f.state.workspaceUnavailable = true;
+		assert.equal(
+			(
+				await f.app.request(
+					"/user/me",
+					{ headers: expected(BOB.userId) },
+					f.bindings(BOB)
+				)
+			).status,
+			200
+		);
+		for (const [method, path] of [
+			["GET", "/user/workspaces"],
+			["PUT", "/user/workspaces/current"],
+			["GET", "/user/shared-keys"],
+		] as const) {
+			const response = await f.app.request(
+				path,
+				{ method, headers: expected(BOB.userId) },
+				f.bindings(BOB)
+			);
+			assert.equal(response.status, 500);
+			assert.doesNotMatch(
+				await response.text(),
+				/workspace unavailable in fixture/
+			);
+		}
+		assert.equal(f.state.domainOperations, 0);
+		assert.equal(f.state.sqlWrites, 0);
+		const before = f.state.prepares;
+		await rejection(
+			await f.app.request(
+				"/user/me",
+				{ headers: expected(ALICE.userId) },
+				f.bindings(BOB)
+			),
+			409,
+			"user_mismatch"
+		);
+		assert.equal(f.state.prepares, before);
+	} finally {
+		f.database.close();
+	}
+});
+
+test("identity reads continue honoring explicit workspace preconditions", async () => {
+	const f = fullAppFixture();
+	try {
+		const response = await f.app.request(
+			"/user/workspaces",
+			{ headers: expected(BOB.userId) },
+			f.bindings(BOB)
+		);
+		assert.equal(response.status, 200);
+		const context = (await response.json()) as {
+			data: { currentWorkspace: { id: string } };
+		};
+		for (const [workspaceHeader, status, code] of [
+			[encodeURIComponent(context.data.currentWorkspace.id), 200, undefined],
+			[encodeURIComponent("other-workspace"), 409, "workspace_mismatch"],
+			["%invalid", 400, "invalid_workspace_precondition"],
+		] as const) {
+			const result = await f.app.request(
+				"/user/me",
+				{
+					headers: {
+						...expected(BOB.userId),
+						"X-CinaToken-Workspace": workspaceHeader,
+					},
+				},
+				f.bindings(BOB)
+			);
+			assert.equal(result.status, status);
+			if (code) await rejection(result, status, code);
+			else
+				assert.equal(
+					((await result.json()) as { data: UserPrincipal }).data.userId,
+					BOB.userId
+				);
+		}
+	} finally {
+		f.database.close();
+	}
+});
+
+test("identity discovery still fails when organization authorization storage is unavailable", async () => {
+	const f = fullAppFixture();
+	try {
+		f.database.exec(
+			"ALTER TABLE organizations RENAME TO unavailable_organizations"
+		);
+		const response = await f.app.request(
+			"/user/me",
+			{ headers: expected(BOB.userId) },
+			f.bindings(BOB)
+		);
+		assert.equal(response.status, 500);
+		const body = await response.text();
+		assert.doesNotMatch(
+			body,
+			/subject-bob|bob@example|no such table|unavailable_organizations/
+		);
+		assert.equal(f.state.sqlWrites, 0);
 		assert.equal(f.state.domainOperations, 0);
 	} finally {
 		f.database.close();

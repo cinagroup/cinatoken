@@ -30,7 +30,10 @@ import { userManagementKeysRoutes } from "@/lib/routes/user/management-keys";
 import { userWorkspaceBudgetsRoutes } from "@/lib/routes/user/workspace-budgets";
 import { userByokRoutes } from "@/lib/routes/user/byok";
 import type { AccountCapability } from "@/lib/unified-session";
-import { userWorkspacePrecondition } from "@/lib/user-workspace-precondition";
+import {
+	userWorkspacePrecondition,
+	USER_WORKSPACE_PRECONDITION_HEADER,
+} from "@/lib/user-workspace-precondition";
 import { userPrincipalPrecondition } from "@/lib/user-principal-precondition";
 import {
 	clearWorkspaceCookieHeader,
@@ -106,7 +109,14 @@ export function createUserApp(): Hono<UserEnv> {
 	app.use("*", async (c, next) => {
 		const principal = c.get("principal");
 		const repositories = c.get("repositories");
-		if (c.req.path !== "/user/auth/logout") {
+		// Identity discovery must survive unavailable workspace storage and never
+		// initialize a preference. An explicitly supplied workspace condition still
+		// requests the existing workspace authorization and comparison contract.
+		if (
+			c.req.path !== "/user/auth/logout" &&
+			(c.req.path !== "/user/me" ||
+				c.req.header(USER_WORKSPACE_PRECONDITION_HEADER) !== undefined)
+		) {
 			c.set(
 				"workspaceContext",
 				await resolveWorkspaceContextForSubject(repositories.client, {
