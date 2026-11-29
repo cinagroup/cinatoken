@@ -1,7 +1,7 @@
 {
 	"schemaVersion": 1,
 	"recordedAt": "2026-11-28T19:57:22.022Z",
-	"status": "deployed_pending_authenticated_import_preview",
+	"status": "complete",
 	"sourceCommit": "172b4a3564da5bbaf0c046f0360323a60b16ebdb",
 	"featurePr": "https://github.com/cinagroup/cinatoken/pull/24",
 	"webVersion": "babf2a84-e388-464e-a8d8-d44154e3bd05",
@@ -38,7 +38,7 @@
 		"desktopAndMobileBrowser": true,
 		"emptySearch": true,
 		"normalConsoleWarningsAndErrors": 0,
-		"authenticatedImportPreview": "pending_user_login"
+		"authenticatedImportPreview": "passed"
 	},
 	"admin": {
 		"catalogBaseUrl": "https://cinatoken.com/reference",
@@ -71,5 +71,191 @@
 		"nodePgSmoke": "success",
 		"auxiliaryAdminLintJob": "cancelled",
 		"nodePgRun": "https://github.com/cinagroup/cinatoken/actions/runs/46181281451"
-	}
+	},
+	"statusHistory": [
+		{
+			"at": "2026-11-28T19:57:22.022Z",
+			"status": "deployed_pending_authenticated_import_preview"
+		},
+		{
+			"at": "2026-11-29T01:22:56.455Z",
+			"status": "complete"
+		}
+	],
+	"finalAcceptanceAt": "2026-11-29T01:22:56.455Z",
+	"authenticatedImportPreview": {
+		"at": "2026-11-29T01:22:56.455Z",
+		"authenticatedConsole": true,
+		"modelCount": 206,
+		"modelIdsMatchPublishedCatalog": true,
+		"importableModelCount": 204,
+		"existingModelsDisabled": ["deepseek-v4-flash", "deepseek-v4-pro"],
+		"providerCount": 69,
+		"providerNamesMatchPublishedCatalog": true,
+		"selectedCount": 0,
+		"importWritesSubmitted": false,
+		"productionCountsAfterPreview": {
+			"models": 3,
+			"providers": 2
+		},
+		"normalConsoleWarningsAndErrors": 0,
+		"modelIdSetSha256": "6550edd7a6587052dc908c83e7a40eba9c74484763de606f8d66d280d62801e5",
+		"providerNameSetSha256": "f1adc217fc7824b9981bf9a1d14d205c45cc90c2cfb6c08d86a2556fad4b48bb",
+		"identityDigestFormat": "UTF-8 JSON sorted string array, compact separators, trailing newline"
+	},
+	"finalLiveRecheck": {
+		"at": "2026-11-29T01:17:09.738Z",
+		"webVersion": "babf2a84-e388-464e-a8d8-d44154e3bd05",
+		"adminVersion": "1a5df2f1-ce7d-40f8-8eed-c329c1983c69",
+		"catalogBaseUrl": "https://cinatoken.com/reference",
+		"preservedOriginalBindings": 29,
+		"preservedProxyVersion": true,
+		"publicCounts": [
+			{
+				"path": "/reference/api/catalog/models",
+				"status": 200,
+				"count": 206
+			},
+			{
+				"path": "/reference/api/catalog/providers",
+				"status": 200,
+				"count": 69
+			},
+			{
+				"path": "/api/public/catalog/models",
+				"status": 200,
+				"count": 3
+			}
+		],
+		"passed": true
+	},
+	"completionAudit": [
+		{
+			"id": 1,
+			"requirement": "全文搜索与索引保留",
+			"status": "complete",
+			"code": [
+				"packages/docs-site/src/components/Search.astro",
+				"packages/docs-site/src/scripts/search-results.ts",
+				"packages/docs-site/scripts/finalize-search.mjs"
+			],
+			"tests": [
+				"packages/web/scripts/search-index.test.mjs",
+				"packages/web/scripts/package-release.test.mjs"
+			],
+			"evidence": [
+				"中英文、空结果、Ctrl+K 与键盘跳转",
+				"本地强制 503 后重试恢复",
+				"生产模型搜索定位第 4/11 页",
+				"索引内容摘要、旧成员保留及源码映射测试通过"
+			]
+		},
+		{
+			"id": 2,
+			"requirement": "30 个主题的原创双语指南",
+			"status": "complete",
+			"code": [
+				"packages/docs-site/src/data/guide-sources.json",
+				"packages/docs-site/src/content/docs"
+			],
+			"tests": [
+				"packages/web/scripts/content-snapshots.test.mjs",
+				"packages/docs-site/scripts/check-site.mjs"
+			],
+			"evidence": [
+				"26 个指南映射、3 个旧路径别名与概览覆盖 30 个主题",
+				"82 条路由均有语言对应与生产 GET/HEAD 结果",
+				"工程权威来源固定提交并保留原链接"
+			]
+		},
+		{
+			"id": 3,
+			"requirement": "独立来源身份的更新归档",
+			"status": "complete",
+			"code": [
+				"packages/docs-site/src/components/Updates.astro",
+				"packages/docs-site/src/data/updates"
+			],
+			"tests": ["packages/web/scripts/content-snapshots.test.mjs"],
+			"evidence": [
+				"3 条原创与 26 条上游历史，保留日期和来源",
+				"生产来源筛选与本地分页、重载、搜索定位验收",
+				"上游固定提交的事实与文章摘要由 CI 验证"
+			]
+		},
+		{
+			"id": 4,
+			"requirement": "206 个模型与 69 个供应商配置参考",
+			"status": "complete",
+			"code": [
+				"packages/docs-site/src/data/catalog",
+				"packages/docs-site/src/scripts/filter-list.ts"
+			],
+			"tests": ["packages/web/scripts/content-snapshots.test.mjs"],
+			"evidence": [
+				"原有许可预设与逐文件摘要一致",
+				"分类、厂商、文本、分页、详情和移动端验收",
+				"部署私有字段不进入公开目录，实时模型仍为 3 个"
+			]
+		},
+		{
+			"id": 5,
+			"requirement": "目录接口与生产 Admin 来源切换",
+			"status": "complete",
+			"code": [
+				"packages/web/edge/reference-policy.ts",
+				"packages/admin/wrangler.base.jsonc"
+			],
+			"tests": [
+				"packages/web/edge/reference.test.ts",
+				"packages/admin/lib/catalog/website-catalog.test.ts"
+			],
+			"evidence": [
+				"生产别名、厂商接口、GET/HEAD/OPTIONS/304、CORS 与类型化 404 通过",
+				"Admin 环境指向自有公共接口且原代码、绑定、路由保留",
+				"认证后逐项核对 206 个模型 ID 与 69 个供应商名称",
+				"未提交导入，模型 3 个、供应商 2 个保持不变"
+			]
+		},
+		{
+			"id": 6,
+			"requirement": "显式来源同步与 PR 审阅治理",
+			"status": "complete",
+			"code": [
+				"packages/docs-site/scripts/sync-catalog.mjs",
+				"packages/docs-site/scripts/sync-upstream.mjs",
+				".github/workflows/docs-reference-sync.yml",
+				"packages/docs-site/sync/review-checklist.md"
+			],
+			"tests": ["packages/web/scripts/content-snapshots.test.mjs"],
+			"evidence": [
+				"固定提交、字节摘要、漂移检查与本地生成契约",
+				"手动只读工作流实际成功运行并产出审阅补丁",
+				"补丁仅 3 处来源提交号变化，未应用、未自动发布价格"
+			]
+		},
+		{
+			"id": 7,
+			"requirement": "同域发布、SEO、回退与清理",
+			"status": "complete",
+			"code": [
+				"packages/docs-site/scripts/content-routes.mjs",
+				"packages/web/edge/docs-policy.ts",
+				"docker/web/nginx.conf.template"
+			],
+			"tests": [
+				"packages/web/scripts/docs-site.test.mjs",
+				"packages/web/scripts/package-release.test.mjs",
+				".github/workflows/web-frontend.yml"
+			],
+			"evidence": [
+				"精确主分支 Web CI 与 Admin 类型契约构建通过，Web 测试 2307 项",
+				"Docker 与隔离 SSR、原生 Nginx 38 项检查通过",
+				"生产 HTTP 209 项和资源 559 项逐个校验通过",
+				"生产桌面与手机、导航、SEO、旧书签及接口边界验收",
+				"既有路由、Proxy、关闭的预览访问保持，回退顺序已记录",
+				"临时本地服务、视口、测试标签与功能分支已清理"
+			]
+		}
+	]
 }
