@@ -5,6 +5,7 @@ import { ANALYTICS_FAILOVER_SELECT_SQL, ANALYTICS_STREAM_SELECT_SQL } from '../.
 import { ANALYTICS_TTFT_SELECT_SQL } from '../../lib/analytics-ttft-sql';
 import { assembleKeyAnalytics } from '../../lib/key-analytics-assemble';
 import { sqlMoneyRound } from '../../lib/money-precision';
+import { sqliteRequestTimeCondition } from '../sqlite-request-time';
 import type { D1DatabaseClient } from '../../storage/database-client';
 import type { AdminAnalyticsRepository } from '../../storage/gateway-repository-interfaces';
 import type {
@@ -30,12 +31,17 @@ export function createD1AdminAnalyticsRepository(db: D1DatabaseClient): AdminAna
 			apiKeyId?: string;
 		}): Promise<ModelAnalyticsRow[]> {
 			const joins: string[] = [];
-			const conditions: string[] = ['rl.created_at >= ?', 'rl.created_at <= ?', 'rl.model_id IS NOT NULL'];
+			const conditions: string[] = [];
 			const bindValues: unknown[] = [];
 			if (options.tag) {
 				joins.push('INNER JOIN model_tags mt ON mt.model_id = rl.model_id AND mt.tag = ?');
 				bindValues.push(options.tag);
 			}
+			conditions.push(
+				sqliteRequestTimeCondition('rl.created_at', '>=', bindValues.length + 1),
+				sqliteRequestTimeCondition('rl.created_at', '<=', bindValues.length + 2),
+				'rl.model_id IS NOT NULL',
+			);
 			bindValues.push(options.start, options.end);
 			if (options.providerId) {
 				conditions.push('rl.provider_id = ?');
@@ -116,7 +122,11 @@ export function createD1AdminAnalyticsRepository(db: D1DatabaseClient): AdminAna
 		},
 
 		async queryUserAnalytics(options: { start: string; end: string; email?: string }): Promise<UserAnalyticsRow[]> {
-			const conditions: string[] = ['rl.created_at >= ?', 'rl.created_at <= ?', "rl.user_email IS NOT NULL AND rl.user_email != ''"];
+			const conditions: string[] = [
+				sqliteRequestTimeCondition('rl.created_at', '>=', 1),
+				sqliteRequestTimeCondition('rl.created_at', '<=', 2),
+				"rl.user_email IS NOT NULL AND rl.user_email != ''",
+			];
 			const bindValues: unknown[] = [options.start, options.end];
 			if (options.email) {
 				conditions.push('rl.user_email LIKE ?');
@@ -173,7 +183,7 @@ export function createD1AdminAnalyticsRepository(db: D1DatabaseClient): AdminAna
 				SUM(CASE WHEN rl.status = 'error' THEN 1 ELSE 0 END) as error_count
 			 FROM api_key_request_logs rl
 			 LEFT JOIN api_keys k ON k.id = rl.api_key_id
-			 WHERE rl.user_id = ? AND rl.created_at >= ? AND rl.created_at <= ?
+			 WHERE rl.user_id = ? AND ${sqliteRequestTimeCondition('rl.created_at', '>=', 2)} AND ${sqliteRequestTimeCondition('rl.created_at', '<=', 3)}
 			 GROUP BY rl.api_key_id`
 				)
 				.bind(options.userId, options.start, options.end)
@@ -183,12 +193,17 @@ export function createD1AdminAnalyticsRepository(db: D1DatabaseClient): AdminAna
 
 		async queryProviderAnalytics(options: { start: string; end: string; tag?: string; modelId?: string; routeGroup?: string }): Promise<ProviderAnalyticsRow[]> {
 			const joins: string[] = ['LEFT JOIN providers p ON p.id = rl.provider_id'];
-			const conditions: string[] = ['rl.created_at >= ?', 'rl.created_at <= ?', "rl.provider_id IS NOT NULL AND rl.provider_id <> ''"];
+			const conditions: string[] = [];
 			const bindValues: unknown[] = [];
 			if (options.tag) {
 				joins.push('INNER JOIN model_tags mt ON mt.model_id = rl.model_id AND mt.tag = ?');
 				bindValues.push(options.tag);
 			}
+			conditions.push(
+				sqliteRequestTimeCondition('rl.created_at', '>=', bindValues.length + 1),
+				sqliteRequestTimeCondition('rl.created_at', '<=', bindValues.length + 2),
+				"rl.provider_id IS NOT NULL AND rl.provider_id <> ''",
+			);
 			bindValues.push(options.start, options.end);
 			if (options.modelId) {
 				conditions.push('rl.model_id = ?');
@@ -254,7 +269,7 @@ export function createD1AdminAnalyticsRepository(db: D1DatabaseClient): AdminAna
 				COALESCE(${sqlMoneyRound('SUM(rl.standard_cost)')}, 0) as standard_cost
 			 FROM api_key_request_logs rl
 			 LEFT JOIN providers p ON p.id = rl.provider_id
-			 WHERE rl.created_at >= ? AND rl.created_at <= ? AND rl.provider_id IS NOT NULL AND rl.provider_id <> ''
+			 WHERE ${sqliteRequestTimeCondition('rl.created_at', '>=', 1)} AND ${sqliteRequestTimeCondition('rl.created_at', '<=', 2)} AND rl.provider_id IS NOT NULL AND rl.provider_id <> ''
 			 GROUP BY rl.provider_id`
 				)
 				.bind(options.start, options.end)
@@ -282,7 +297,7 @@ export function createD1AdminAnalyticsRepository(db: D1DatabaseClient): AdminAna
 				COALESCE(${sqlMoneyRound('SUM(rl.standard_cost)')}, 0) as standard_cost
 			 FROM api_key_request_logs rl
 			 LEFT JOIN providers p ON p.id = rl.provider_id
-			 WHERE rl.created_at >= ? AND rl.created_at <= ? AND rl.model_id IS NOT NULL AND rl.provider_id IS NOT NULL AND rl.provider_id <> ''
+			 WHERE ${sqliteRequestTimeCondition('rl.created_at', '>=', 1)} AND ${sqliteRequestTimeCondition('rl.created_at', '<=', 2)} AND rl.model_id IS NOT NULL AND rl.provider_id IS NOT NULL AND rl.provider_id <> ''
 			 GROUP BY rl.model_id, rl.provider_id`
 				)
 				.bind(options.start, options.end)
