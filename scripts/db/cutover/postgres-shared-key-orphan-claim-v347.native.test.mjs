@@ -256,7 +256,9 @@ const files = await listPg73Migrations();
         await release;
       });
       await held;
-      const cutoff = (await migrator.unsafe('SELECT clock_timestamp() AS cutoff'))[0].cutoff;
+      // Keep PostgreSQL microseconds: Postgres.js Date decoding truncates to
+      // milliseconds and can put a same-millisecond claim after this cutoff.
+      const cutoff = (await migrator.unsafe('SELECT clock_timestamp()::text AS cutoff'))[0].cutoff;
       const before = await migrator.unsafe(`SELECT count(*)::int AS n FROM
         ${quotes}.shared_key_dispatch_quote_attempts
         WHERE request_log_id='orphan-late-commit' AND claimed_at <= $1`, [cutoff]);
