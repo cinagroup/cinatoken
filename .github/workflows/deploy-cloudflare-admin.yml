@@ -128,7 +128,7 @@ jobs:
       CLOUDFLARE_ZONE_ID: bd42026e3facf3317ae32d55de5e2044
       STAGE_SOURCE_SHA: ${{ inputs.source_sha }}
       STAGE_SOURCE_ROOT: ${{ github.workspace }}/target
-      STAGE_OUTPUT_DIR: ${{ runner.temp }}/staged-runtime
+      STAGE_OUTPUT_DIR: ${{ github.workspace }}/staged-runtime
       STAGE_WEB_CI_RUN: ${{ inputs.web_ci_run }}
       STAGE_WEB_MANIFEST: ${{ inputs.web_manifest }}
       GH_TOKEN: ${{ github.token }}
@@ -206,5 +206,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: cinatoken-staged-${{ inputs.mode }}
-          path: ${{ runner.temp }}/staged-runtime/stage-report.json
+          path: ${{ github.workspace }}/staged-runtime/stage-report.json
           if-no-files-found: error
