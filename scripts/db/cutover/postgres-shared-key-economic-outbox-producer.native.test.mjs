@@ -8,6 +8,7 @@ import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { startNativePostgres } from '../../../packages/core/src/test-support/postgres-native-cluster.mjs';
 import { listPg73Migrations } from './pg73-native-fixture.mjs';
+import { installPg73CurrentRuntimeFixture } from './pg73-current-runtime-fixture.mjs';
 import { pgCoreSchema } from '../../../packages/core/src/storage/drizzle/schema.pg.ts';
 import { insertRequestUsageAndChargeTxPg } from '../../../packages/core/src/db/postgres/critical-writes.impl.ts';
 import { chargeParams } from '../../../packages/core/src/test-support/postgres-financial-engine.mjs';
@@ -130,6 +131,7 @@ const formal = await listPg73Migrations();
         });
       }
       report.sourceSha256.formalMigrationCorpus = sha(corpus.join('\n'));
+      report.currentRuntimeSchema = await installPg73CurrentRuntimeFixture({ cluster, migrator });
       stage('formal-pg73-installed');
       // The formal schema does not install an application runtime grant policy;
       // this fixture grants only the base tables touched by the critical writer.

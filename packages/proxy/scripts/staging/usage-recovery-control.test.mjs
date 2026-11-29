@@ -108,6 +108,9 @@ test('waitUntil and busy admission precede any byte read; delayed EOF alone perm
 
 for(const cause of ['timeout','abort'])test('body '+cause+' never mistakes cancel EOF for success or frees a pending cancel',async t=>{
   t.mock.timers.enable({apis:['setTimeout']});
+  // Node 22 emits its MockTimers warning asynchronously. Flush it before the
+  // fixture installs strict traps for application logs; keep those traps intact.
+  await tick();
   const entered=latch(),cancelEntered=latch(),release=latch(),f=fixture(t),abort=new AbortController();let cancels=0;
   const body=new ReadableStream({type:'bytes',pull(){entered.resolve();},cancel(){cancels++;cancelEntered.resolve();return release.promise;}},{highWaterMark:0});
   let resolved=false;const first=f.control.fetch(request({body,duplex:'half',signal:abort.signal}),f.env,f.ctx).then(r=>{resolved=true;return r;});
@@ -153,7 +156,8 @@ test('pre-aborted or unauthorized byte bodies never acquire a reader or start a 
 });
 
 test('body deadline ends at verified EOF and never times out an in-flight RPC',async t=>{
-  t.mock.timers.enable({apis:['setTimeout']});const entered=latch(),release=latch(),f=fixture(t,async()=>{entered.resolve();await release.promise;return result;});
+  t.mock.timers.enable({apis:['setTimeout']});await tick();
+  const entered=latch(),release=latch(),f=fixture(t,async()=>{entered.resolve();await release.promise;return result;});
   const abort=new AbortController(),req=request({body:'',signal:abort.signal});let settled=false;
   const first=f.control.fetch(req,f.env,f.ctx).then(r=>{settled=true;return r;});await entered.promise;
   t.mock.timers.tick(RECOVERY_COMMAND_BODY_TIMEOUT_MS*2);abort.abort();await tick();assert.equal(settled,false);

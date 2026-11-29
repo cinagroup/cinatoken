@@ -36,6 +36,9 @@ test('native PostgreSQL user deletion keeps audit truthful before and after reco
         await tx.unsafe(await readFile(new URL(name, migrationDir), 'utf8')).simple();
       });
       for (const name of files.filter(name => name <= '0068_function_schema_resolution.sql')) await migrate(name);
+      // Current audit inserts include dedup_key independently of the recovery FK
+      // boundary being tested. Keep that current column on both sides of 0069.
+      await admin.unsafe(`ALTER TABLE ${gateway}.user_audit_logs ADD COLUMN dedup_key text`);
 
       const users = createPostgresUsersRepository({
         driver: 'postgres', raw: admin, drizzle: drizzle(admin, { schema: pgCoreSchema }),

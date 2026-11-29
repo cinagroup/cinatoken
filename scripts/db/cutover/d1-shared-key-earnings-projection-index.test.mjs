@@ -38,9 +38,10 @@ function seed(sqlite) {
 test('D1 25k-row shared-key projection rebuild uses the review-only covering index',
   { timeout: 120_000 }, async () => {
     let captured;
+    // This review-only index proof is pinned to the original D1 68 corpus.
     const db = createSqliteD1({ beforeStatement(sql, values) {
       if (/^UPDATE shared_keys\s+SET served_input_tokens/u.test(sql)) captured = { sql, values };
-    } });
+    } }, { lastMigration: '0068_batch_jobs.sql' });
     const { sqlite, binding } = db;
     try {
       assert.equal(db.migrationFiles.length, 68);

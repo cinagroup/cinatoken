@@ -85,6 +85,9 @@ function fixture() {
 		'byokKeys', 'sharedKeys', 'requestLogs', 'routeDataPolicies', 'routePoolSticky', 'systemConfig', 'portalLedger', 'managementApiKeys']) {
 		repos[name] = repository(name);
 	}
+	repos.systemConfig = repository('systemConfig', { getConfig: async (key: string) => {
+		assert.equal(key, 'MAINTENANCE_MODE'); return null;
+	} });
 	const repositories = new Proxy(repos, { get(target, key) { return key in target ? target[String(key)] : repository(String(key)); } }) as unknown as GatewayRepositories;
 	const storage = { client, repositories } as StorageContext;
 	function roleClient(role: Role, reply: (sql: string, values: unknown[] | undefined) => unknown) {

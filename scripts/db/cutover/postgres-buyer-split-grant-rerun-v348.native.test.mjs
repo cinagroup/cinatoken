@@ -12,7 +12,8 @@ import { pgCoreSchema } from '../../../packages/core/src/storage/drizzle/schema.
 import { insertRequestUsageAndChargeTxPg } from '../../../packages/core/src/db/postgres/critical-writes.impl.ts';
 import { createPostgresSharedKeysRepository } from '../../../packages/core/src/db/postgres/portal-marketplace.impl.ts';
 import { chargeParams } from '../../../packages/core/src/test-support/postgres-financial-engine.mjs';
-import { grantPg73RuntimeFixture, listPg73Migrations } from './pg73-native-fixture.mjs';
+import { listPg73Migrations } from './pg73-native-fixture.mjs';
+import { grantPg73CurrentRuntimeFixture } from './pg73-current-runtime-fixture.mjs';
 import { grantPostgresBuyerSplitV348 } from './grant-postgres-buyer-split-v348.ts';
 import { activatePostgresBuyerSplitV348 } from './activate-postgres-buyer-split-v348.ts';
 
@@ -140,8 +141,8 @@ test('split marker makes old grants fail closed and v348 reconciler reruns safel
         + `@127.0.0.1:${cluster.port}/postgres`;
       // Keep original grant calls and rejection checks on the owned PG73 ledger.
       const grantPostgresRuntime = ({ DATABASE_URL }) =>
-        grantPg73RuntimeFixture({ cluster, migrator, migratorUrl: DATABASE_URL });
-      await grantPostgresRuntime({ DATABASE_URL: migratorUrl });
+        grantPg73CurrentRuntimeFixture({ cluster, migrator, migratorUrl: DATABASE_URL });
+      report.currentRuntimeSchema = await grantPostgresRuntime({ DATABASE_URL: migratorUrl });
       await grantPostgresRuntime({ DATABASE_URL: migratorUrl });
       assert.equal((await migrator.unsafe(`SELECT pg_catalog.has_column_privilege(
         'cinatoken_gateway_runtime','${gateway}.users','budget_spent','UPDATE')

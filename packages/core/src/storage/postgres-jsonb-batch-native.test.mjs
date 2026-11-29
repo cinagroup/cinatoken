@@ -28,9 +28,14 @@ test('PostgreSQL JSONB batch boundary successor works with plain and Drizzle cli
         CREATE TABLE model_routes (
           id text PRIMARY KEY, model_id text, provider_id text,
           provider_model_name text, status text, route_group text,
-          custom_params jsonb, routing_metadata jsonb,
+          custom_params jsonb, routing_metadata jsonb, price_override text,
+          priority integer NOT NULL DEFAULT 0, weight integer NOT NULL DEFAULT 1,
           upstream_protocol text, upstream_operation text, adapter text,
           route_pool_id text
+        );
+        CREATE TABLE model_surfaces (
+          id text PRIMARY KEY, route_pool_id text, request_protocol text,
+          request_operation text, status text
         );
         CREATE TABLE model_endpoints (
           id text PRIMARY KEY, model_id text, provider_id text,

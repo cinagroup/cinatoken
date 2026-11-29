@@ -39,6 +39,8 @@ import { createConnection, createServer as createTcpServer } from 'node:net';
 import { startNativePostgres } from '../../../packages/core/src/test-support/postgres-native-cluster.mjs';
 import { startJournalCommitAckDropProxyV381 } from '../../../packages/core/src/test-support/postgres-journal-commit-ack-proxy-v381.mjs';
 import { grantPg73RuntimeFixture, listPg73Migrations } from './pg73-native-fixture.mjs';
+import { registerCurrentRoutingOracleFixture } from './pg73-current-routing-oracle-fixture.mjs';
+import { installPg73CurrentRuntimeFixture } from './pg73-current-runtime-fixture.mjs';
 import { activatePostgresBuyerSplitV348 } from './activate-postgres-buyer-split-v348.ts';
 import { grantPostgresBuyerSplitV348 } from './grant-postgres-buyer-split-v348.ts';
 import { activatePostgresBuyerGuardrailSplitV349 } from './activate-postgres-buyer-guardrail-split-v349.ts';
@@ -119,6 +121,7 @@ async function denied(work,code='42501') {
 }
 
 const runtimeSources=[
+ 'scripts/db/cutover/pg73-current-routing-oracle-fixture.mjs',
 
  'scripts/db/cutover/exercise-complete-text-platform-event-delivery-v402.ts',
  'scripts/db/cutover/postgres-complete-text-platform-event-delivery-v402.native.test.mjs',
@@ -230,6 +233,7 @@ test('v402 reliable typed platform event delivery after frozen v400 and actual v
     const cluster=await startNativePostgres();
     const report={status:'RUNNING',cleanup:'PENDING',startedAt:new Date().toISOString(),binaryVersion:cluster.binaryVersion,coreCorpus:initialCore,
       sourceSha256:{},stages:[],limitations:[
+        'Frozen protocol/catalog gates run before the separately recorded current-schema Hono phase; this fixture does not approve an expanded production installation.',
         'Joint installation uses one reviewed order: renewed v370 facts, v392, no-fetch/buyer split, v388, v395, v389, v397 and new v400. Arbitrary installation orders remain unsupported.',
         'Owned PG18.6 + loopback HTTP only; no paid Provider, remote SQL, deployment, Hyperdrive or actual Cloudflare Binding was used.',
         'Actual v400 auth/quote/projection/preparation/admission dispatcher and v394 Worker run in Node with real default role clients. Prepared HTTPS fixture URL is rewritten only by the injected physical fetch to owned HTTP loopback.',
@@ -248,7 +252,8 @@ test('v402 reliable typed platform event delivery after frozen v400 and actual v
       ]};
     const stage=(name,detail={})=>{report.stages.push({name,result:'PASS',...detail});
      if(name.startsWith('v400-')||name.startsWith('v401-')||name.startsWith('v402-')||name.startsWith('actual-worker')||name.startsWith('actual-no-fetch-runner'))process.stdout.write(`stage=${name}\n`);};
-    const clients=[];let failure;
+    const clients=[];
+    let currentRoutingOracle;let failure;
     try {
       assert.match(cluster.binaryVersion,/PostgreSQL\) 18\.6/u);
       const passwords=Object.fromEntries(Object.keys(roles).map(x=>[
@@ -779,6 +784,8 @@ test('v402 reliable typed platform event delivery after frozen v400 and actual v
 
       const urls=Object.fromEntries(Object.entries(roles).map(([name,role])=>[
         name,`postgres://${role}:${passwords[name]}@127.0.0.1:${cluster.port}/postgres?sslmode=disable`]));
+      currentRoutingOracle = registerCurrentRoutingOracleFixture({ cluster, migrator, migratorUrl, runtimeUrl: urls.runtime });
+      report.routingOracle = { database: 'separate owned current-schema database', source: 'PG73 routing rows', frozenCatalogUnchanged: true };
       const wireRequests=[];
       const closedPaths=[];
       const pendingResponses=new Map();
@@ -1338,9 +1345,6 @@ test('v402 reliable typed platform event delivery after frozen v400 and actual v
           WHERE j.request_id LIKE 'v400-zero-%' AND j.state='pending' AND gr.obligation_state='unknown' AND NOT EXISTS(SELECT 1 FROM ${g}.complete_text_platform_terminals_v388 t WHERE t.grant_id=j.grant_id)`);assert.equal(unresolved.n,1);
          stage('v400-actual-v389-runner-reconciles-auth-reset-terminal-without-new-financial-write-or-POST',{addedPosts:0,completedHelperJob:true,unresolvedUnlimitedJobPreserved:true});
         }
-        await exerciseCredentialFreeChatIngressNativeV401({auditor:migrator,urls,holderEnv,
-         createHolderWorker:newWorker,wireRequests,jsonBody,sseBody:ssePrefix+sseTail,
-         expectedProviderBearer:providerBearer,drainHolderTasks:drain,stage});
         const finalCatalog=await exportCompleteTextCoinstallCatalogV400(migrator,'v402-inherited-final-catalog-end.json');
         assert.deepEqual(finalCatalog,installedCatalog,'complete successor catalog must remain unchanged after all scenarios');
         await writeFile(new URL('../../../.wrangler/staging/v402-inherited-final-catalog.json',import.meta.url),JSON.stringify(finalCatalog,null,2)+'\n');
@@ -1403,14 +1407,33 @@ test('v402 reliable typed platform event delivery after frozen v400 and actual v
          NOT EXISTS(SELECT 1 FROM pg_roles r WHERE r.rolname LIKE 'cinatoken_%' AND r.rolname<>$1 AND has_parameter_privilege(r.oid,'session_replication_role','SET')) AS no_replica_set`,[roles.migrator]);
         assert.deepEqual(deliverySettings,{origin:true,clean_settings:true,no_replica_set:true});
         stage('v402-complete-delivery-installed-end-catalog-principals-settings-and-historical-authority-unchanged');
+        // Frozen protocol/catalog verification is complete. Exercise today's
+        // Hono preparation reads and audits in a separately recorded schema phase.
+        report.currentRuntimeSchema = await installPg73CurrentRuntimeFixture({ cluster, migrator });
+        await attest();
+        const expandedRuntimeCatalog = await captureCatalogV400(migrator);
+        report.currentRuntimeCatalog = { sha256: sha(JSON.stringify(expandedRuntimeCatalog)),
+          functions: expandedRuntimeCatalog.functions.length, relations: expandedRuntimeCatalog.relations.length,
+          triggers: expandedRuntimeCatalog.triggers.length };
+        await exerciseCredentialFreeChatIngressNativeV401({auditor:migrator,urls,holderEnv,
+         createHolderWorker:newWorker,wireRequests,jsonBody,sseBody:ssePrefix+sseTail,
+         expectedProviderBearer:providerBearer,drainHolderTasks:drain,stage});
+        assert.deepEqual(await captureCatalogV400(migrator), expandedRuntimeCatalog);
+        stage('current-schema-v401-ingress-preserves-expanded-catalog');
+
         assert.equal(sha(await readFile(new URL(import.meta.url))),loadedFixtureSha256,'fixture changed during run');report.status='PASS';
       }finally{
         loopback.closeAllConnections();
         await new Promise((resolve,reject)=>loopback.close(error=>error?reject(error):resolve()));
       }
-    }catch(error){failure=error;report.status='FAIL';report.failure={message:String(error?.stack??error).slice(0,7000),
+    }catch(error){
+      const databaseErrors=(await cluster.readLog().catch(()=>'' )).split('\n').filter(line=>/ERROR:|FATAL:/.test(line)).slice(-5);
+      console.error('Owned coinstall database errors: '+JSON.stringify(databaseErrors));
+      failure=error;report.status='FAIL';report.failure={message:String(error?.stack??error).slice(0,7000),
      sqlstate:error?.code??null,detail:typeof error?.detail==='string'?error.detail.slice(0,10000):null,constraint:error?.constraint_name??null};}
     finally{
+      try { await currentRoutingOracle?.close(); }
+      catch (error) { failure ??= error; report.status='FAIL'; report.routingOracleCleanup='FAIL'; }
       await Promise.allSettled(clients.map(client=>client.end({timeout:1})));
       try{await cluster.cleanup();report.cleanup='PASS';}
       catch(error){report.cleanup='FAIL';report.cleanupError=String(error);failure??=error;}

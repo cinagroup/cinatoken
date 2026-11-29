@@ -13,7 +13,8 @@ import { insertRequestUsageAndChargeTxPg } from '../../../packages/core/src/db/p
 import { createPostgresRequestLogsRepository } from '../../../packages/core/src/db/postgres/request-logs.impl.ts';
 import { buildPostgresReplayReservationBackfill } from './build-postgres-replay-reservation-backfill.mjs';
 import { createPg73LegacyParentBuilderFixture } from './pg73-legacy-parent-builder-fixture.mjs';
-import { grantPg73RuntimeFixture, listPg73Migrations } from './pg73-native-fixture.mjs';
+import { listPg73Migrations } from './pg73-native-fixture.mjs';
+import { grantPg73CurrentRuntimeFixture } from './pg73-current-runtime-fixture.mjs';
 
 const schema = 'cinatoken_gateway';
 const migrations = new URL('../../../packages/core/migrations-postgres/', import.meta.url);
@@ -100,7 +101,7 @@ test('ordinary writer and legacy readers survive replay parent switch',
         ['parentActivation', new URL('./build-request-legacy-parent-default-acl-activation.mjs', import.meta.url)],
       ]) report.sourceSha256[key] = sha(await readFile(url));
       const migratorUrl = `postgres://cinatoken_gateway_migrator:${migratorPassword}@127.0.0.1:${cluster.port}/postgres`;
-      await grantPg73RuntimeFixture({ cluster, migrator, migratorUrl });
+      report.currentRuntimeSchema = await grantPg73CurrentRuntimeFixture({ cluster, migrator, migratorUrl });
       await migrator.unsafe(`INSERT INTO ${schema}.users(id,email,budget_max,budget_spent)
         VALUES ('user','legacy-compat@example.invalid',10,0);
         INSERT INTO ${schema}.workspaces(id,scope_type,personal_owner_user_id,name,slug,status)
@@ -116,6 +117,8 @@ test('ordinary writer and legacy readers survive replay parent switch',
 
       const before = ordinaryParams();
       await insertRequestUsageAndChargeTxPg(database, before);
+      const [keyUsage] = await migrator.unsafe(`SELECT last_used_at FROM ${schema}.api_keys WHERE id='key'`);
+      assert.ok(keyUsage.last_used_at, 'Ordinary runtime retains its permitted key metadata update');
       const id = before.requestLog.id;
       const dateRange = { startDate: '2020-01-01T00:00:00.000Z', endDate: '2100-01-01T00:00:00.000Z',
         userId: 'user', workspaceId: 'personal:user' };
@@ -149,7 +152,7 @@ test('ordinary writer and legacy readers survive replay parent switch',
       const bundle = await builderFixture.build({ activation: 'reviewed-v1' });
       report.sourceSha256.activationBundle = sha(bundle.sql);
       await migrator.begin(tx => tx.unsafe(bundle.bodySql).simple());
-      await grantPg73RuntimeFixture({ cluster, migrator, migratorUrl });
+      await grantPg73CurrentRuntimeFixture({ cluster, migrator, migratorUrl });
       const [oldReservation] = await migrator.unsafe(`SELECT first_source FROM ${schema}.request_dispatch_replay_tombstones
         WHERE request_id=$1`, [id]);
       assert.equal(oldReservation.first_source, 'legacy_log');

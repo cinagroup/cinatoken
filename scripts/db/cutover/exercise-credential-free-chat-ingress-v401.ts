@@ -37,6 +37,9 @@ function exclusiveRepositories(real: GatewayRepositories, forbidden: string[]): 
   return [name, new Proxy(target, { get(object, member) {
    const method = Reflect.get(object, member);
    if (typeof method !== 'function') return method;
+   if (name === 'systemConfig' && member === 'getConfig') return async (key: string) => {
+    assert.equal(key, 'MAINTENANCE_MODE'); return method.call(object, key);
+   };
    if (allow[name]?.includes(String(member))) return method.bind(object);
    return () => { const call = `${name}.${String(member)}`; forbidden.push(call); throw new Error(`Forbidden legacy repository call: ${call}`); };
   } })];
@@ -152,7 +155,8 @@ export async function exerciseCredentialFreeChatIngressNativeV401(p: Params) {
    const count = p.wireRequests.length, wireBody = body(positive, stream), raw = JSON.stringify(wireBody);
    holderPath = stream ? '/sse' : '/json';
    const response = await request(positive, alias, wireBody);
-   assert.equal(response.status, 200); assert.equal(response.headers.get('Access-Control-Allow-Origin'), '*');
+   assert.equal(response.status, 200, response.status === 200 ? undefined : await response.text());
+   assert.equal(response.headers.get('Access-Control-Allow-Origin'), '*');
    assert.equal(response.headers.get('X-Private-Provider-Header'), null); assert.equal(response.headers.get('Cache-Control'), 'no-store');
    assert.equal(response.headers.get('Content-Type'), stream ? 'text/event-stream' : 'application/json');
    const delivered = await response.text(); assert.equal(delivered, stream ? p.sseBody : p.jsonBody); await drain();

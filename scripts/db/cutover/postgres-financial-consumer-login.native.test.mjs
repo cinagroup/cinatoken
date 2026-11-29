@@ -2,7 +2,7 @@
 // Never reads an ambient database URL and never provisions a remote origin.
 import assert from 'node:assert/strict';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import postgres from 'postgres';
@@ -14,7 +14,7 @@ import { createUsageSettlementFactsRepositoryPostgres } from '../../../packages/
 import { sample } from '../../../packages/core/src/storage/recovery/usage-settlement-test-support.mjs';
 import { createPostgresFinancialConsumer, FINANCIAL_RECOVERY_ROLE } from '../../../packages/proxy/src/runtime/postgres-financial-consumer.ts';
 import { RECOVERY_TABLE_GRANTS, RECOVERY_FUNCTION_GRANTS } from './postgres-recovery-role-policy.ts';
-import { grantPg73RuntimeFixture, listPg73Migrations } from './pg73-native-fixture.mjs';
+import { grantPostgresRuntime } from './grant-postgres-runtime.ts';
 
 const schema = 'cinatoken_gateway';
 const migrations = new URL('../../../packages/core/migrations-postgres/', import.meta.url);
@@ -92,6 +92,10 @@ async function provisionFixture(admin, migrator, password) {
       if (entry.updateColumns.length)
         await tx.unsafe(`GRANT UPDATE (${entry.updateColumns.join(', ')}) ON TABLE ${target} TO ${FINANCIAL_RECOVERY_ROLE}`);
     }
+    // Fixture-only wallet extension: the review-only PG73 role catalogue is frozen.
+    // No LOGIN grant or production activation is emitted by this test.
+    await tx.unsafe(`GRANT SELECT (budget_max, wallet_spent)
+      ON TABLE ${schema}.users TO ${FINANCIAL_RECOVERY_ROLE}`);
     for (const signature of RECOVERY_FUNCTION_GRANTS) {
       assert.ok((await tx.unsafe('SELECT pg_catalog.to_regprocedure($1)::text AS oid', [`${schema}.${signature}`]))[0].oid,
         signature);
@@ -100,7 +104,7 @@ async function provisionFixture(admin, migrator, password) {
   });
 }
 
-test('native PG18 financial consumer direct LOGIN and least-privilege fixture',
+test('native PG18 current-schema financial consumer direct LOGIN and least-privilege fixture',
   { timeout: 240_000 }, async () => {
     const cluster = await startNativePostgres();
     const reportFile = join(dirname(cluster.owned), `report-financial-consumer-login-${randomUUID()}.json`);
@@ -133,8 +137,11 @@ test('native PG18 financial consumer direct LOGIN and least-privilege fixture',
       const migratorUrl = `postgres://cinatoken_gateway_migrator:${migratorPassword}@127.0.0.1:${cluster.port}/postgres`;
       await migrator.unsafe(`CREATE TABLE ${schema}.schema_migrations (
         version text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`);
-      const files = await listPg73Migrations();
-      assert.equal(files.length, 73);
+      // This fixture exercises today's financial writer, including wallet accounting.
+      // The separate proposal fixtures retain their frozen PG73 migration ledger.
+      const files = (await readdir(migrations)).filter(name => /^\d{4}_[a-z0-9_]+\.sql$/.test(name)).sort();
+      assert.ok(files.includes('0082_user_wallet_credit.sql'));
+      assert.ok(files.includes('0090_oauth_access_tokens.sql'));
       for (const name of files) {
         const body = await readFile(new URL(name, migrations), 'utf8');
         await migrator.begin(async tx => {
@@ -142,13 +149,13 @@ test('native PG18 financial consumer direct LOGIN and least-privilege fixture',
           await tx.unsafe(`INSERT INTO ${schema}.schema_migrations(version) VALUES ($1)`, [name]);
         });
       }
-      await grantPg73RuntimeFixture({ cluster, migrator, migratorUrl });
+      await grantPostgresRuntime({ DATABASE_URL: migratorUrl });
       const guard = await readFile(guardSwitch, 'utf8');
       await migrator.begin(async tx => {
         await tx.unsafe("SET LOCAL cinatoken.recovery_log_guard_activation = 'reviewed-v1'");
         await tx.unsafe(guard).simple();
       });
-      await grantPg73RuntimeFixture({ cluster, migrator, migratorUrl });
+      await grantPostgresRuntime({ DATABASE_URL: migratorUrl });
       stage('formal-migrations-and-guard', { count: files.length });
       await provisionFixture(admin, migrator, consumerPassword);
       const consumerRaw = ownClient(FINANCIAL_RECOVERY_ROLE, consumerPassword, 'financial-direct-login');
@@ -170,6 +177,8 @@ test('native PG18 financial consumer direct LOGIN and least-privilege fixture',
       await denied(() => consumerRaw.unsafe(`CREATE TABLE ${schema}.forbidden(id int)`), 'schema create');
       await denied(() => consumerRaw.unsafe(`SELECT * FROM ${schema}.api_keys LIMIT 1`), 'full key select');
       await assert.rejects(consumerRaw.unsafe('SET ROLE cinatoken_gateway_runtime'), error => error?.code === '42501');
+      await denied(() => consumerRaw.unsafe(`UPDATE ${schema}.users SET wallet_granted=100 WHERE id='none'`), 'wallet credit mutation');
+      await denied(() => consumerRaw.unsafe(`UPDATE ${schema}.users SET wallet_spent=100 WHERE id='none'`), 'wallet debit mutation');
       stage('cross-role-and-object-denials');
       const wrongOutcome = await createPostgresFinancialConsumer({ enabled: true,
         runtime: adapter(runtimeRaw), dispatchProducer: adapter(producerRaw), factProducer: adapter(migrator),
@@ -228,12 +237,19 @@ test('native PG18 financial consumer direct LOGIN and least-privilege fixture',
         (SELECT count(*)::int FROM ${schema}.provider_attempt_availability WHERE request_log_id=$1) AS attempts,
         (SELECT count(*)::int FROM ${schema}.user_audit_logs WHERE request_log_id=$1) AS audits,
         (SELECT budget_spent::text FROM ${schema}.users WHERE id='user') AS spent,
+        (SELECT wallet_spent::text FROM ${schema}.users WHERE id='user') AS wallet_spent,
+        (SELECT last_used_at FROM ${schema}.api_keys WHERE id='key') AS key_last_used_at,
         (SELECT state FROM ${schema}.request_usage_recovery_jobs WHERE request_id=$1) AS job_state`, [ref.requestId]);
       assert.deepEqual(durable, { receipts: 1, logs: 1, attempts: 1, audits: 1,
-        spent: '1.250000', job_state: 'committed' });
+        spent: '1.250000', wallet_spent: '0.000000', key_last_used_at: null, job_state: 'committed' });
       stage('dedicated-login-financial-commit', { durable, retireCalls, queueAckSafe: false });
       report.status = 'PASS';
-    } catch (error) { report.status = 'FAIL'; report.fatal = summary(error); throw error; }
+    } catch (error) {
+      report.status = 'FAIL'; report.fatal = summary(error);
+      const errors = (await cluster.readLog().catch(() => '')).split('\n').filter(line => /ERROR:|FATAL:/.test(line));
+      console.error('Owned fixture database errors: ' + JSON.stringify(errors.slice(-20)));
+      throw error;
+    }
     finally {
       await Promise.allSettled(clients.map(client => client.end({ timeout: 1 })));
       try { await cluster.cleanup(); report.cleanup = 'PASS'; }

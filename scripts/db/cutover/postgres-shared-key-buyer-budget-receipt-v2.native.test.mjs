@@ -8,6 +8,7 @@ import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { startNativePostgres } from '../../../packages/core/src/test-support/postgres-native-cluster.mjs';
 import { listPg73Migrations } from './pg73-native-fixture.mjs';
+import { installPg73CurrentRuntimeFixture } from './pg73-current-runtime-fixture.mjs';
 import { pgCoreSchema } from '../../../packages/core/src/storage/drizzle/schema.pg.ts';
 import { insertRequestUsageAndChargeTxPg } from '../../../packages/core/src/db/postgres/critical-writes.impl.ts';
 import { chargeParams } from '../../../packages/core/src/test-support/postgres-financial-engine.mjs';
@@ -138,6 +139,7 @@ const formal = await listPg73Migrations();
         });
       }
       report.sourceSha256.formalMigrationCorpus = sha(corpus.join('\n'));
+      report.currentRuntimeSchema = await installPg73CurrentRuntimeFixture({ cluster, migrator });
       stage('formal-pg73-installed');
       await migrator.unsafe(`GRANT USAGE ON SCHEMA ${gateway} TO cinatoken_gateway_runtime;
         GRANT SELECT, UPDATE ON ${gateway}.api_keys,${gateway}.users,
@@ -822,6 +824,23 @@ const formal = await listPg73Migrations();
         await tx.unsafe(consumerV2Sql).simple();
       });
       stage('version-aware-consumer-installs-after-durable-delivery');
+      const walletBlockedId = `v2-wallet-blocked-${randomUUID()}`;
+      const walletBlocked = outcome(walletBlockedId, await claim(walletBlockedId));
+      const walletState = async () => (await migrator.unsafe(`SELECT budget_spent::text AS spent,
+        wallet_spent::text AS wallet FROM ${gateway}.users WHERE id='v2-buyer'`))[0];
+      const beforeWallet = await walletState();
+      await expectCode(insertRequestUsageAndChargeTxPg(db, charge(walletBlockedId, walletBlocked)),
+        '23514', 'shared_key_buyer_receipt_net_debit');
+      assert.deepEqual(await walletState(), beforeWallet);
+      assert.equal((await migrator.unsafe(`SELECT count(*)::int AS n
+        FROM ${gateway}.api_key_request_logs WHERE id=$1`, [walletBlockedId]))[0].n, 0);
+      assert.equal((await migrator.unsafe(`SELECT count(*)::int AS n
+        FROM ${outbox}.shared_key_economic_events WHERE event_id=$1`, [walletBlockedId]))[0].n, 0);
+      stage('period-only-receipt-rejects-wallet-debit-without-financial-mutation');
+
+      // The exhausted-budget case above is complete. Give these independent
+      // period-only delivery positives capacity; the PG73 receipt has no wallet proof.
+      await migrator.unsafe(`UPDATE ${gateway}.users SET budget_max=101 WHERE id='v2-buyer'`);
 
       const deliveredId = `v2-${randomUUID()}`;
       const delivered = outcome(deliveredId, await claim(deliveredId));

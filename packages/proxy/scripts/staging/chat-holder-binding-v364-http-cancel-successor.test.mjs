@@ -81,6 +81,9 @@ function postStreamingHttp(url, body, contentType = 'application/json') {
           async cancel() {
             if (!response.closed) {
               const closed = new Promise(resolveClosed => response.once('close', resolveClosed));
+              // A FIN can leave workerd's response pump waiting for the next write.
+              // Send an explicit TCP RST so this fixture tests an observed disconnect.
+              request.socket.resetAndDestroy();
               request.destroy(); response.destroy();
               await closed;
             }
