@@ -14,10 +14,13 @@ export function keyStatus(
 }
 
 function parseAccountTimestamp(value: string): number {
-	// The database also emits UTC timestamps without an explicit timezone.
-	const normalized = /(?:Z|[+-]\d\d:\d\d)$/i.test(value)
-		? value
-		: `${value.replace(' ', 'T')}Z`
+	let normalized = value.trim().replace(' ', 'T')
+	// PostgreSQL emits hour-only offsets; legacy drivers may omit the colon.
+	if (/T.*[+-]\d{2}$/u.test(normalized)) normalized += ':00'
+	else if (/T.*[+-]\d{4}$/u.test(normalized))
+		normalized = normalized.slice(0, -2) + ':' + normalized.slice(-2)
+	// Timezone-less database values retain the existing UTC convention.
+	if (!/(?:Z|[+-]\d\d:\d\d)$/i.test(normalized)) normalized += 'Z'
 	return Date.parse(normalized)
 }
 
