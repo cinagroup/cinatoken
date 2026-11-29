@@ -65,6 +65,8 @@ export function isAtomicImageBudgetRoute(method: string, path: string): boolean 
 export function isAnthropicMessagesPath(path: string): boolean {
   return (
     path.startsWith('/v1/messages') ||
+    path === '/api/v1/messages' ||
+    path.startsWith('/api/v1/messages/') ||
     path === '/messages' ||
     path.startsWith('/messages/') ||
     path === '/v1/v1/messages' ||

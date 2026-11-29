@@ -139,6 +139,27 @@ describe('resolveGeminiUpstreamAuth', () => {
 });
 
 describe('prepareGeminiUpstreamFetch', () => {
+	it('keeps ingress query credentials out of upstream authentication', () => {
+		for (const auth of ['query-key', 'bearer'] as const) {
+			for (const action of ['generateContent', 'streamGenerateContent'] as const) {
+				for (const endpoint of [
+					{ baseUrl: 'https://upstream.example/v1beta/models' },
+					{ resolvedUrl: `https://upstream.example/v1beta/models/model:${action}?key=old-key` },
+				]) {
+					const { url, headers } = prepareGeminiUpstreamFetch({
+						...endpoint, modelName: 'model', action, auth, apiKey: 'provider-key',
+						search: '?%6Bey=gateway-key&key=duplicate-gateway-key&alt=json&trace=test',
+					});
+					assert.deepEqual(url.searchParams.getAll('key'), auth === 'bearer' ? [] : ['provider-key']);
+					assert.equal(headers.Authorization, auth === 'bearer' ? 'Bearer provider-key' : undefined);
+					assert.equal(url.searchParams.get('trace'), 'test');
+					assert.equal(url.searchParams.get('alt'), action === 'streamGenerateContent' ? 'sse' : 'json');
+					assert.equal(url.toString().includes('gateway-key'), false);
+				}
+			}
+		}
+	});
+
 	it('uses query key for official Gemini upstream', () => {
 		const { url, headers } = prepareGeminiUpstreamFetch({
 			baseUrl: 'https://generativelanguage.googleapis.com/v1beta/models',

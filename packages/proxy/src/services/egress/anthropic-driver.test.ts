@@ -163,6 +163,66 @@ describe('dispatchAnthropicRoute', () => {
 		assert.equal(usage.cache_write_tokens, 1);
 	});
 
+	async function collectStreamingUsage(events: unknown[]) {
+		const wire = [...events, { type: 'message_stop' }]
+			.map((event) => `data: ${JSON.stringify(event)}\n\n`).join('');
+		mock.method(globalThis, 'fetch', async () => new Response(wire, {
+			headers: { 'Content-Type': 'text/event-stream' },
+		}));
+		const result = await dispatchAnthropicRoute(anthropicRoute(), { messages: [], stream: true });
+		const body = await result.response.text();
+		return { body, usage: await result.usagePromise };
+	}
+
+	it('merges partial stream usage without losing input/cache or adding cumulative output counts', async () => {
+		const { usage } = await collectStreamingUsage([
+			{ type: 'message_start', message: { id: 'msg_partial', usage: {
+				input_tokens: 10, output_tokens: 1, cache_read_input_tokens: 6, cache_creation_input_tokens: 2,
+			} } },
+			{ type: 'message_delta', usage: { output_tokens: 3 } },
+			{ type: 'message_delta', usage: { output_tokens: 5 } },
+		]);
+		assert.equal(usage.input_tokens, 18);
+		assert.equal(usage.output_tokens, 5);
+		assert.equal(usage.total_tokens, 23);
+		assert.equal(usage.cache_read_tokens, 6);
+		assert.equal(usage.cache_write_tokens, 2);
+		assert.equal(usage.native_tokens_prompt, 18);
+		assert.equal(usage.native_tokens_completion, 5);
+		assert.equal(JSON.parse(usage.raw_usage!).input_tokens, 10);
+	});
+
+	it('replaces provided cumulative stream usage fields including explicit zero cache counts', async () => {
+		const { usage } = await collectStreamingUsage([
+			{ type: 'message_start', message: { id: 'msg_updated', usage: {
+				input_tokens: 10, output_tokens: 1, cache_read_input_tokens: 6, cache_creation_input_tokens: 2,
+			} } },
+			{ type: 'message_delta', usage: {
+				input_tokens: 12, output_tokens: 4, cache_read_input_tokens: 0, cache_creation_input_tokens: 0,
+			} },
+		]);
+		assert.equal(usage.input_tokens, 12);
+		assert.equal(usage.output_tokens, 4);
+		assert.equal(usage.total_tokens, 16);
+		assert.equal(usage.cache_read_tokens, 0);
+		assert.equal(usage.cache_write_tokens, 0);
+	});
+
+	it('rejects invalid or overflowing partial stream usage instead of trusting a malformed snapshot', async () => {
+		for (const update of [
+			{ output_tokens: -1 }, { output_tokens: 1.5 }, { output_tokens: null },
+			{ output_tokens: '5' }, { output_tokens: Number.MAX_SAFE_INTEGER + 1 },
+			{ cache_read_input_tokens: Number.MAX_SAFE_INTEGER },
+		]) {
+			const { body, usage } = await collectStreamingUsage([
+				{ type: 'message_start', message: { id: 'msg_invalid', usage: { input_tokens: 10, output_tokens: 0 } } },
+				{ type: 'message_delta', usage: update },
+			]);
+			assert.ok(usage.stream_error, JSON.stringify(update));
+			assert.match(body, /event: error/);
+		}
+	});
+
 	it('returns empty usage on upstream error', async () => {
 		mock.method(
 			globalThis,

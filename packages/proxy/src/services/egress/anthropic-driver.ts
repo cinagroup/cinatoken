@@ -85,18 +85,26 @@ function optionalSafeCount(value: unknown): boolean {
 	return value === undefined || nonNegativeSafeInteger(value);
 }
 
-function validAnthropicUsage(value: unknown): value is AnthropicUsage {
+function validAnthropicUsageCounters(value: unknown): value is AnthropicUsage {
 	if (
 		!isPlainObject(value) ||
-		!nonNegativeSafeInteger(value.input_tokens) ||
-		!nonNegativeSafeInteger(value.output_tokens) ||
+		!optionalSafeCount(value.input_tokens) ||
+		!optionalSafeCount(value.output_tokens) ||
 		!optionalSafeCount(value.cache_read_input_tokens) ||
 		!optionalSafeCount(value.cache_creation_input_tokens)
 	)
 		return false;
+	const input = nonNegativeSafeInteger(value.input_tokens) ? value.input_tokens : 0;
+	const output = nonNegativeSafeInteger(value.output_tokens) ? value.output_tokens : 0;
 	const cacheRead = nonNegativeSafeInteger(value.cache_read_input_tokens) ? value.cache_read_input_tokens : 0;
 	const cacheWrite = nonNegativeSafeInteger(value.cache_creation_input_tokens) ? value.cache_creation_input_tokens : 0;
-	return Number.isSafeInteger(value.input_tokens + value.output_tokens + cacheRead + cacheWrite);
+	return Number.isSafeInteger(input + output + cacheRead + cacheWrite);
+}
+
+function validAnthropicUsage(value: unknown): value is AnthropicUsage {
+	return validAnthropicUsageCounters(value)
+		&& nonNegativeSafeInteger(value.input_tokens)
+		&& nonNegativeSafeInteger(value.output_tokens);
 }
 
 function validAnthropicSuccessResponse(value: Record<string, unknown>): boolean {
@@ -125,6 +133,7 @@ type SSEState = {
 	sawFailure: boolean;
 	associationId: string | null;
 	serviceTier: ReturnType<typeof normalizeAnthropicResponseServiceTier>;
+	usageSnapshot: AnthropicUsage;
 };
 
 export function usageFromAnthropic(u: AnthropicUsage): UsageFromStream {
@@ -308,7 +317,21 @@ function processAnthropicSseEvent(params: {
 		changed = true;
 	}
 	const usageSnapshot = parsed.usage ?? parsed.message?.usage;
-	if (usageSnapshot) applyUsage(params.usage, usageFromAnthropic(usageSnapshot));
+	if (usageSnapshot) {
+		// message_delta counters are cumulative, but may omit the input/cache
+		// fields already reported by message_start. Replace only provided fields.
+		const merged = { ...params.state.usageSnapshot, ...usageSnapshot };
+		if (!validAnthropicUsageCounters(usageSnapshot) || !validAnthropicUsageCounters(merged)) {
+			params.usage.stream_error = 'Invalid Anthropic streaming usage';
+			params.state.sawFailure = true;
+			return {
+				wire: buildAnthropicMidstreamErrorEvent({ requestId: params.state.associationId }),
+				stop: true,
+			};
+		}
+		params.state.usageSnapshot = merged;
+		applyUsage(params.usage, usageFromAnthropic(merged));
+	}
 	if (parsed.type === 'message_delta' && Object.prototype.hasOwnProperty.call(parsed.delta ?? {}, 'stop_reason')) {
 		const reasons = finishReasonsFromAnthropicStopReason(parsed.delta?.stop_reason);
 		params.usage.finish_reason = reasons.finishReason;
@@ -374,6 +397,7 @@ async function pumpWithUsageTracking(
 		sawFailure: false,
 		associationId: normalizeUpstreamId(publicCorrelationId),
 		serviceTier: null,
+		usageSnapshot: {},
 	};
 	const framer = new BoundedSseEventFramer(
 		MAX_ANTHROPIC_SSE_EVENT_CHARS,

@@ -116,7 +116,7 @@ export type PrepareGeminiUpstreamFetchInput = {
 	modelName: string;
 	action: GeminiUpstreamAction;
 	apiKey: string;
-	/** 原始 query 字符串（可含或不含 `?`），会与上游所需参数合并 */
+	/** 原始 query 字符串（可含或不含 `?`）；入口 `key` 不转发，上游只使用 provider 凭据。 */
 	search?: string;
 	/** `endpoints.gemini.auth`；省略则为 `query-key` */
 	auth?: GeminiUpstreamAuthScheme | null;
@@ -153,15 +153,18 @@ export function prepareGeminiUpstreamFetch(
 			input.search.startsWith('?') ? input.search.slice(1) : input.search
 		);
 		for (const [k, v] of source.entries()) {
-			url.searchParams.set(k, v);
+			if (k !== 'key') url.searchParams.set(k, v);
 		}
 	}
 
 	const headers: Record<string, string> = { 'Content-Type': 'application/json' };
 	const authScheme = resolveGeminiUpstreamAuth(input.auth);
+	// The incoming key authenticates to Gateway; only the resolved provider
+	// credential may authenticate to the upstream, including on bearer routes.
+	url.searchParams.delete('key');
 	if (authScheme === 'bearer') {
 		headers.Authorization = `Bearer ${input.apiKey}`;
-	} else if (!url.searchParams.get('key')) {
+	} else {
 		url.searchParams.set('key', input.apiKey);
 	}
 
