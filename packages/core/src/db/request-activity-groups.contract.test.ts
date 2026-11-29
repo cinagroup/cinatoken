@@ -62,7 +62,7 @@ for (const driver of ['postgres', 'mysql'] as const) {
 			assert.match(sql, /settlement\.user_id = (rl|api_key_request_logs)\.user_id/u);
 			assert.match(sql, /settlement\.api_key_id = (rl|api_key_request_logs)\.api_key_id/u);
 			assert.match(sql, /settlement\.state IN \('settled', 'expired'\)/u);
-			assert.match(sql, /budget_charged_micros \/ 1000000\.0/u);
+			assert.match(sql, /budget_charged_micros \* 0\.000001/u);
 		}
 	});
 }
