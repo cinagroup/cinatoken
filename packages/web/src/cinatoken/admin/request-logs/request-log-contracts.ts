@@ -78,6 +78,8 @@ export const requestLogSchema = z.object({
 	standard_cost: cost.optional(),
 	metered_cost: cost,
 	charged_cost: cost,
+	/** Original usage-priced amount, retained by the final-debit transport. */
+	priced_charged_cost: cost.optional(),
 	charged_wallet_cost: cost.nullable().optional(),
 	route_group: nullable,
 	status: small.min(1),

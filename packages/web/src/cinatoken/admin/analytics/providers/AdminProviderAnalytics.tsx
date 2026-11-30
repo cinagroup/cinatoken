@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { CinaTokenApiError } from '../../../api'
 import { ReliabilityRangeControls } from '../../reliability/ReliabilityRangeControls'
+import { AdminSettlementHint } from '../../settlement-information'
 import { AnalyticsDrilldownControls } from '../models/AnalyticsDrilldownControls'
 import { AnalyticsInsights } from '../models/AnalyticsInsights'
 import { AnalyticsViewControls } from '../models/AnalyticsViewControls'
@@ -295,6 +296,7 @@ export function AdminProviderAnalytics(props: ProviderAnalyticsProps) {
 					<p className='text-muted-foreground mt-1 text-sm'>
 						{t(prefix + 'subtitle')}
 					</p>
+					<AdminSettlementHint />
 				</div>
 				<Button
 					type='button'

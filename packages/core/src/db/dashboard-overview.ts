@@ -1,3 +1,5 @@
+import { sqlMoneyRound } from '../lib/money-precision';
+import { requestChargeSql } from './request-charge-sql';
 import type { DashboardOverview, DashboardOverviewWindow, DashboardPeriodMetrics, DashboardErrorCategory } from '../storage/repository-dtos';
 import { sqliteRequestTimeCondition } from './sqlite-request-time';
 
@@ -36,9 +38,11 @@ export async function queryDashboardOverview(query: Query, window: DashboardOver
  const previousWhere = dialect === 'd1'
   ? `${sqliteRequestTimeCondition('created_at', '>=', 3)} AND ${sqliteRequestTimeCondition('created_at', '<', 4)}`
   : 'created_at >= ? AND created_at < ?';
+ const charged = window.chargeBasis === 'settled' ? `${requestChargeSql(window.chargeBasis, 'rl')} AS charged_cost` : 'rl.charged_cost';
+ const chargedSum = window.chargeBasis === 'settled' ? sqlMoneyRound('SUM(charged_cost)') : 'SUM(charged_cost)';
  const base = `WITH base AS (
- SELECT rl.status, rl.latency_ms, rl.stream_duration_ms, rl.first_reasoning_token_ms, rl.first_token_ms, rl.charged_cost, rl.metered_cost, rl.standard_cost, rl.upstream_failover_count, rl.upstream_attempt_count, 'current' AS period FROM api_key_request_logs rl WHERE ${currentWhere}
- UNION ALL SELECT rl.status, rl.latency_ms, rl.stream_duration_ms, rl.first_reasoning_token_ms, rl.first_token_ms, rl.charged_cost, rl.metered_cost, rl.standard_cost, rl.upstream_failover_count, rl.upstream_attempt_count, 'previous' FROM api_key_request_logs rl WHERE ${previousWhere})`;
+ SELECT rl.status, rl.latency_ms, rl.stream_duration_ms, rl.first_reasoning_token_ms, rl.first_token_ms, ${charged}, rl.metered_cost, rl.standard_cost, rl.upstream_failover_count, rl.upstream_attempt_count, 'current' AS period FROM api_key_request_logs rl WHERE ${currentWhere}
+ UNION ALL SELECT rl.status, rl.latency_ms, rl.stream_duration_ms, rl.first_reasoning_token_ms, rl.first_token_ms, ${charged}, rl.metered_cost, rl.standard_cost, rl.upstream_failover_count, rl.upstream_attempt_count, 'previous' FROM api_key_request_logs rl WHERE ${previousWhere})`;
  const binds = [window.startDate, window.endDate, window.previousStart, window.previousEnd];
  const [totals, timings, providers, categories] = await Promise.all([
  query(`${base} SELECT period, COUNT(*) AS requests,
@@ -46,7 +50,7 @@ export async function queryDashboardOverview(query: Query, window: DashboardOver
  SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END) AS errors,
  SUM(CASE WHEN status = 'incomplete' THEN 1 ELSE 0 END) AS incomplete,
  SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled,
- SUM(charged_cost) AS charged, SUM(metered_cost) AS metered, SUM(standard_cost) AS standard,
+ ${chargedSum} AS charged, SUM(metered_cost) AS metered, SUM(standard_cost) AS standard,
  SUM(CASE WHEN status = 'error' THEN metered_cost ELSE 0 END) AS errorcost,
  SUM(CASE WHEN upstream_failover_count > 0 THEN 1 ELSE 0 END) AS failoverrequests,
  SUM(CASE WHEN upstream_failover_count >= 0 THEN 1 ELSE 0 END) AS failoversamples,

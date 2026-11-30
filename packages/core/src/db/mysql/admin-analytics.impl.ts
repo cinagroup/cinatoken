@@ -1,6 +1,7 @@
 /**
  * MySQL：管理后台分析聚合查询。
  */
+import { requestChargeSql } from '../request-charge-sql';
 import { ANALYTICS_FAILOVER_SELECT_SQL, ANALYTICS_STREAM_SELECT_SQL } from '../../lib/analytics-quality-sql';
 import { ANALYTICS_TTFT_SELECT_SQL } from '../../lib/analytics-ttft-sql';
 import { assembleKeyAnalytics } from '../../lib/key-analytics-assemble';
@@ -22,6 +23,7 @@ export function createMySqlAdminAnalyticsRepository(db: MySqlDatabaseClient): Ad
 	const pool = asMySqlPool(db.raw);
 	return {
 		async queryModelAnalytics(options: {
+			chargeBasis?: 'settled';
 			start: string;
 			end: string;
 			tag?: string;
@@ -59,7 +61,7 @@ export function createMySqlAdminAnalyticsRepository(db: MySqlDatabaseClient): Ad
 					rl.model_id as model_id,
 					rl.route_group as route_group,
 					COUNT(*) as request_count,
-					COALESCE(${sqlMoneyRound('SUM(rl.charged_cost)')}, 0) as charged_cost,
+					COALESCE(${sqlMoneyRound(`SUM(${requestChargeSql(options.chargeBasis, 'rl')})`)}, 0) as charged_cost,
 					COALESCE(${sqlMoneyRound('SUM(rl.metered_cost)')}, 0) as metered_cost,
 					COALESCE(${sqlMoneyRound('SUM(rl.standard_cost)')}, 0) as standard_cost,
 					COALESCE(SUM(rl.input_tokens), 0) as input_tokens,
@@ -112,7 +114,7 @@ export function createMySqlAdminAnalyticsRepository(db: MySqlDatabaseClient): Ad
 			return rows.map((t) => t.tag);
 		},
 
-		async queryUserAnalytics(options: { start: string; end: string; email?: string }): Promise<UserAnalyticsRow[]> {
+		async queryUserAnalytics(options: { chargeBasis?: 'settled'; start: string; end: string; email?: string }): Promise<UserAnalyticsRow[]> {
 			const conditions: string[] = ['rl.created_at >= ?', 'rl.created_at <= ?', "rl.user_email IS NOT NULL AND rl.user_email != ''"];
 			const bindValues: unknown[] = [options.start, options.end];
 			if (options.email) {
@@ -126,7 +128,7 @@ export function createMySqlAdminAnalyticsRepository(db: MySqlDatabaseClient): Ad
 					COUNT(*) as request_count,
 					COALESCE(SUM(rl.input_tokens), 0) as input_tokens,
 					COALESCE(SUM(rl.output_tokens), 0) as output_tokens,
-					COALESCE(${sqlMoneyRound('SUM(rl.charged_cost)')}, 0) as charged_cost,
+					COALESCE(${sqlMoneyRound(`SUM(${requestChargeSql(options.chargeBasis, 'rl')})`)}, 0) as charged_cost,
 					COALESCE(${sqlMoneyRound('SUM(rl.metered_cost)')}, 0) as metered_cost,
 					COALESCE(${sqlMoneyRound('SUM(rl.standard_cost)')}, 0) as standard_cost,
 					COUNT(DISTINCT rl.model_id) as distinct_models,
@@ -146,7 +148,7 @@ export function createMySqlAdminAnalyticsRepository(db: MySqlDatabaseClient): Ad
 			return rows;
 		},
 
-		async queryKeyAnalytics(options: { start: string; end: string; userId: string }): Promise<KeyAnalyticsRow[]> {
+		async queryKeyAnalytics(options: { chargeBasis?: 'settled'; start: string; end: string; userId: string }): Promise<KeyAnalyticsRow[]> {
 			const [keys] = await pool.query<Array<{ id: string; name: string | null }>>(
 				'SELECT id, name FROM api_keys WHERE user_id = ?',
 				[options.userId]
@@ -158,7 +160,7 @@ export function createMySqlAdminAnalyticsRepository(db: MySqlDatabaseClient): Ad
 					COUNT(*) as request_count,
 					COALESCE(SUM(rl.input_tokens), 0) as input_tokens,
 					COALESCE(SUM(rl.output_tokens), 0) as output_tokens,
-					COALESCE(${sqlMoneyRound('SUM(rl.charged_cost)')}, 0) as charged_cost,
+					COALESCE(${sqlMoneyRound(`SUM(${requestChargeSql(options.chargeBasis, 'rl')})`)}, 0) as charged_cost,
 					COALESCE(${sqlMoneyRound('SUM(rl.metered_cost)')}, 0) as metered_cost,
 					COALESCE(${sqlMoneyRound('SUM(rl.standard_cost)')}, 0) as standard_cost,
 					COUNT(DISTINCT rl.model_id) as distinct_models,
@@ -174,7 +176,7 @@ export function createMySqlAdminAnalyticsRepository(db: MySqlDatabaseClient): Ad
 			return assembleKeyAnalytics(keys, logRows);
 		},
 
-		async queryProviderAnalytics(options: { start: string; end: string; tag?: string; modelId?: string; routeGroup?: string }): Promise<ProviderAnalyticsRow[]> {
+		async queryProviderAnalytics(options: { chargeBasis?: 'settled'; start: string; end: string; tag?: string; modelId?: string; routeGroup?: string }): Promise<ProviderAnalyticsRow[]> {
 			const joins: string[] = ['LEFT JOIN providers p ON p.id = rl.provider_id'];
 			const conditions: string[] = ['rl.created_at >= ?', 'rl.created_at <= ?', "rl.provider_id IS NOT NULL AND rl.provider_id <> ''"];
 			const bindValues: unknown[] = [];
@@ -196,7 +198,7 @@ export function createMySqlAdminAnalyticsRepository(db: MySqlDatabaseClient): Ad
 					rl.provider_id as provider_id,
 					COALESCE(MAX(p.name), MAX(rl.provider_name)) as provider_name,
 					COUNT(*) as request_count,
-					COALESCE(${sqlMoneyRound('SUM(rl.charged_cost)')}, 0) as charged_cost,
+					COALESCE(${sqlMoneyRound(`SUM(${requestChargeSql(options.chargeBasis, 'rl')})`)}, 0) as charged_cost,
 					COALESCE(${sqlMoneyRound('SUM(rl.metered_cost)')}, 0) as metered_cost,
 					COALESCE(${sqlMoneyRound('SUM(rl.standard_cost)')}, 0) as standard_cost,
 					COALESCE(SUM(rl.input_tokens), 0) as input_tokens,
@@ -225,7 +227,7 @@ export function createMySqlAdminAnalyticsRepository(db: MySqlDatabaseClient): Ad
 			return rows;
 		},
 
-		async queryProviderReliability(options: { start: string; end: string }): Promise<ProviderReliabilityRow[]> {
+		async queryProviderReliability(options: { chargeBasis?: 'settled'; start: string; end: string }): Promise<ProviderReliabilityRow[]> {
 			const [rows] = await pool.query<ProviderReliabilityRow[]>(
 				`SELECT
 					rl.provider_id as provider_id,
@@ -239,7 +241,7 @@ export function createMySqlAdminAnalyticsRepository(db: MySqlDatabaseClient): Ad
 					CASE WHEN COUNT(*) > 0 THEN COALESCE(SUM(rl.upstream_failover_count), 0) * 100.0 / COUNT(*) ELSE 0 END as failover_rate,
 				${ANALYTICS_FAILOVER_SELECT_SQL},
 					AVG(rl.upstream_attempt_count) as avg_attempts,
-					COALESCE(${sqlMoneyRound('SUM(rl.charged_cost)')}, 0) as charged_cost,
+					COALESCE(${sqlMoneyRound(`SUM(${requestChargeSql(options.chargeBasis, 'rl')})`)}, 0) as charged_cost,
 					COALESCE(${sqlMoneyRound('SUM(rl.metered_cost)')}, 0) as metered_cost,
 					COALESCE(${sqlMoneyRound('SUM(rl.standard_cost)')}, 0) as standard_cost
 				 FROM api_key_request_logs rl
@@ -251,7 +253,7 @@ export function createMySqlAdminAnalyticsRepository(db: MySqlDatabaseClient): Ad
 			return rows;
 		},
 
-		async queryModelProviderReliability(options: { start: string; end: string }): Promise<ModelProviderReliabilityRow[]> {
+		async queryModelProviderReliability(options: { chargeBasis?: 'settled'; start: string; end: string }): Promise<ModelProviderReliabilityRow[]> {
 			const [rows] = await pool.query<ModelProviderReliabilityRow[]>(
 				`SELECT
 					rl.model_id as model_id,
@@ -265,7 +267,7 @@ export function createMySqlAdminAnalyticsRepository(db: MySqlDatabaseClient): Ad
 					CASE WHEN COUNT(*) > 0 THEN COALESCE(SUM(rl.upstream_failover_count), 0) * 100.0 / COUNT(*) ELSE 0 END as failover_rate,
 				${ANALYTICS_FAILOVER_SELECT_SQL},
 					AVG(rl.upstream_attempt_count) as avg_attempts,
-					COALESCE(${sqlMoneyRound('SUM(rl.charged_cost)')}, 0) as charged_cost,
+					COALESCE(${sqlMoneyRound(`SUM(${requestChargeSql(options.chargeBasis, 'rl')})`)}, 0) as charged_cost,
 					COALESCE(${sqlMoneyRound('SUM(rl.metered_cost)')}, 0) as metered_cost,
 					COALESCE(${sqlMoneyRound('SUM(rl.standard_cost)')}, 0) as standard_cost
 				 FROM api_key_request_logs rl

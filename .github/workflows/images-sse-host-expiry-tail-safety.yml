@@ -21,4 +21,4 @@ jobs:
       - run: npm ci
       - run: npm run build:node-index -w @octafuse/core
       # Synthetic local evidence and transaction tests; not proof of native platform cancellation.
-      - run: node node_modules/tsx/dist/cli.mjs --test packages/proxy/scripts/staging/images-sse-host-expiry-evidence-v2.test.mjs packages/proxy/scripts/staging/images-sse-host-expiry-reconciliation-v2.test.mjs packages/proxy/scripts/staging/images-sse-host-expiry-telemetry.test.mjs packages/proxy/scripts/staging/images-sse-host-expiry-telemetry-regression.test.mjs packages/proxy/scripts/staging/images-sse-host-expiry-clock-incident.test.mjs
+      - run: node node_modules/tsx/dist/cli.mjs --test --test-concurrency=1 packages/proxy/scripts/staging/images-sse-host-expiry-evidence-v2.test.mjs packages/proxy/scripts/staging/images-sse-host-expiry-reconciliation-v2.test.mjs packages/proxy/scripts/staging/images-sse-host-expiry-telemetry.test.mjs packages/proxy/scripts/staging/images-sse-host-expiry-telemetry-regression.test.mjs packages/proxy/scripts/staging/images-sse-host-expiry-clock-incident.test.mjs

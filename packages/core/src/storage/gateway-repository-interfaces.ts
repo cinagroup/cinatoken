@@ -431,6 +431,7 @@ export type { McpServersRepository, OAuthAccessTokensRepository, OAuthServerRepo
 /** 管理端分析聚合 */
 export interface AdminAnalyticsRepository {
 	queryModelAnalytics(options: {
+		chargeBasis?: 'settled';
 		start: string;
 		end: string;
 		tag?: string;
@@ -442,17 +443,18 @@ export interface AdminAnalyticsRepository {
 	/** 公开排行专用：只读按日、按模型预聚合表，禁止回退扫描原始请求日志。 */
 	queryPublicModelAnalytics(options: { startDate: string; endDate: string }): Promise<PublicModelAnalyticsRow[]>;
 	queryDistinctModelTags(): Promise<string[]>;
-	queryUserAnalytics(options: { start: string; end: string; email?: string }): Promise<UserAnalyticsRow[]>;
-	queryKeyAnalytics(options: { start: string; end: string; userId: string }): Promise<KeyAnalyticsRow[]>;
+	queryUserAnalytics(options: { chargeBasis?: 'settled'; start: string; end: string; email?: string }): Promise<UserAnalyticsRow[]>;
+	queryKeyAnalytics(options: { chargeBasis?: 'settled'; start: string; end: string; userId: string }): Promise<KeyAnalyticsRow[]>;
 	queryProviderAnalytics(options: {
+		chargeBasis?: 'settled';
 		start: string;
 		end: string;
 		tag?: string;
 		modelId?: string;
 		routeGroup?: string;
 	}): Promise<ProviderAnalyticsRow[]>;
-	queryProviderReliability(options: { start: string; end: string }): Promise<ProviderReliabilityRow[]>;
-	queryModelProviderReliability(options: { start: string; end: string }): Promise<ModelProviderReliabilityRow[]>;
+	queryProviderReliability(options: { chargeBasis?: 'settled'; start: string; end: string }): Promise<ProviderReliabilityRow[]>;
+	queryModelProviderReliability(options: { chargeBasis?: 'settled'; start: string; end: string }): Promise<ModelProviderReliabilityRow[]>;
 }
 
 export interface UserAuditLogsRepository {
@@ -939,7 +941,7 @@ export interface RequestLogsRepository {
 	 * The Admin caller must enforce logs.read and whitelist the public DTO; this
 	 * method does not establish an ordinary user's owner/Workspace boundary.
 	 */
-	getAdminRequestLogById(id: string): Promise<RequestLogRow | null>;
+	getAdminRequestLogById(id: string, options?: { chargeBasis?: 'settled' }): Promise<RequestLogRow | null>;
 	/**
 	 * Execute an OpenRouter-shaped analytics query inside the authenticated
 	 * Management principal's account boundary. Storage must enforce that
@@ -970,6 +972,7 @@ export interface RequestLogsRepository {
 	 * 没有日志的分组不返回行；返回行数超过 `limit` 时只保证至多 `limit` 行，调用方可传 `最大值 + 1` 判断是否越界。
 	 */
 	getRequestLogSummary(options: {
+		chargeBasis?: 'settled';
 		groupBy: RequestLogSummaryDimension[];
 		startDate: string;
 		endDate: string;
@@ -991,7 +994,7 @@ export interface RequestLogsRepository {
 		filter?: RequestLogsByKeyIdFilter,
 	): Promise<{ logs: RequestLogRow[]; total: number }>;
 	getRequestLogs(options: {
-		/** Opt-in final-debit view for Activity; omitted preserves recorded pricing. */
+		/** Opt-in final-debit view; omitted preserves recorded pricing. */
 		chargeBasis?: 'settled';
 		page?: number;
 		pageSize?: number;
@@ -1027,7 +1030,7 @@ export interface RequestLogsRepository {
 		endDate?: string;
 	}): Promise<{ logs: RequestLogRow[]; total: number }>;
 	getRequestStatsByRange(options: {
-		/** Opt-in final-debit view for Activity; omitted preserves recorded pricing. */
+		/** Opt-in final-debit view; omitted preserves recorded pricing. */
 		chargeBasis?: 'settled';
 		startDate: string;
 		endDate: string;
@@ -1044,7 +1047,7 @@ export interface RequestLogsRepository {
 	}): Promise<RequestStatsByRangeRow>;
 	/** Bounded ordinary-user Activity aggregation; dimensions are fixed to public model/key/provider identifiers. */
 	getRequestActivityGroups(options: {
-		/** Opt-in final-debit view for Activity; omitted preserves recorded pricing. */
+		/** Opt-in final-debit view; omitted preserves recorded pricing. */
 		chargeBasis?: 'settled';
 		startDate: string;
 		endDate: string;
@@ -1060,7 +1063,7 @@ export interface RequestLogsRepository {
 		limit: number;
 	}): Promise<RequestActivityGroupRow[]>;
 	queryRequestTimeseries(options: {
-		/** Opt-in final-debit view for Activity; omitted preserves recorded pricing. */
+		/** Opt-in final-debit view; omitted preserves recorded pricing. */
 		chargeBasis?: 'settled';
 		startDate: string;
 		endDate: string;

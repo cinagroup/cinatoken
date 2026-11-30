@@ -122,9 +122,9 @@ export function createMySqlRequestLogsRepository(db: MySqlDatabaseClient): Reque
 			return result.affectedRows === 1;
 		},
 
-		async getAdminRequestLogById(id): Promise<RequestLogRow | null> {
+		async getAdminRequestLogById(id, options): Promise<RequestLogRow | null> {
 			const [rows] = await pool.query<Array<Omit<RequestLogRow, 'created_at'> & { created_at: string | Date }>>(
-				adminRequestLogDetailSql('mysql'),
+				adminRequestLogDetailSql('mysql', options?.chargeBasis),
 				[id],
 			);
 			const row = rows[0];

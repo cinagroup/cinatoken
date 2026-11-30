@@ -1,6 +1,7 @@
 /**
  * 管理路由：`/admin/stats` — 仪表盘 KPI（活跃密钥、今日请求/费用、近期日志与错误等）。
  */
+import { readAdminChargeBasisQuery, adminChargeBasisOptions } from '@/lib/services/admin/read-charge-basis';
 import { Hono } from 'hono';
 import type { AdminEnv } from '@/lib/admin-env';
 import { requireAdminPrincipal } from '@/lib/middleware/admin-auth';
@@ -14,14 +15,16 @@ adminStatsRoutes.use('*', requireAdminPrincipal);
 /** 查询参数：`start_date` + `end_date`（UTC，与 Request Logs / Analytics 一致）优先；否则 `range` 预设，默认 `1d`。 */
 adminStatsRoutes.get('/', async (c) => {
 	try {
+		const chargeBasis = readAdminChargeBasisQuery(c.req);
 		const repos = c.get('repositories');
 		const data = await getAdminStatsService(repos, {
+			...adminChargeBasisOptions(chargeBasis),
 			range: c.req.query('range') ?? undefined,
 			preset: c.req.query('preset') ?? undefined,
 			startDate: c.req.query('start_date') ?? undefined,
 			endDate: c.req.query('end_date') ?? undefined,
 		});
-		return c.json(normalizeApiTimeFields({ success: true, data }));
+		return c.json(normalizeApiTimeFields({ success: true, ...adminChargeBasisOptions(chargeBasis), data }));
 	} catch (error) {
 		return handleAdminRouteError(c, error, 'Failed to get stats');
 	}

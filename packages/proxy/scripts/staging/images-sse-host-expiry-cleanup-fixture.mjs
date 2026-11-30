@@ -3,7 +3,7 @@ import {SSE_STAGING_SCOPE} from '../../../../scripts/deploy/staging-sse-reconcil
 import {extractSseHostExpiryTail,SSE_HOST_EXPIRY_WARNING} from '../../../../scripts/deploy/staging-sse-host-expiry-evidence.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {setTimeout as delay} from 'node:timers/promises';
+import {waitForSseFixturePhase} from './wait-for-sse-fixture-phase.mjs';
 import {createSqliteD1} from '../../src/test-support/sqlite-d1.ts';
 import {drainNodeBackgroundWork} from '../../src/runtime/schedule-background-work.ts';
 import {resolveWorkerStorageFromBindings} from '../../src/runtime/workers.ts';
@@ -76,7 +76,7 @@ export async function setupExpiryCleanup(t,mode,{modelPlatform=true,cancel=true,
   const startedAt=new Date().toISOString(),response=await app.fetch(request(),env,context),headersAt=new Date().toISOString();
   assert.equal(response.status,200);const id=response.headers.get('X-Generation-Id'),upstreamProbeId=randomUUID();
   const reader=response.body.getReader();await reader.read();const pending=reader.read();pending.catch(()=>{});
-  for(let i=0;i<1000&&!read().phase.startsWith('held-');i++)await delay(2);
+  await waitForSseFixturePhase(read,mode==='before-hold'?'held-before-insert':'held-after-insert');
   assert.equal(read().phase,mode==='before-hold'?'held-before-insert':'held-after-insert');await flush();
   const cancelIssuedAt=new Date().toISOString();if(cancel)controller.abort();await reader.cancel();await pending;await flush();
   if(recover)assert.equal((await recoverOnce()).committed,mode==='after-hold'?1:0);

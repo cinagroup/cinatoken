@@ -1287,6 +1287,16 @@ curl -sS "$GATEWAY_URL/v1/images/generations" \
 
 与 **`/admin/keys`** 相同，请求需使用 Console Session，或携带具有对应权限的 **`Authorization: Bearer <ADMIN_API_KEY>`**。成功响应一般为 `{ "success": true, ... }`；无效或已吊销 Key 返回 401，权限不足返回 403 及 `required_permission`。
 
+### 最终结算金额
+
+管理控制台（Admin console）读取费用时显式附加 `charge_basis=settled`。支持该参数的接口包括 `/admin/stats`、`/admin/analytics/{models,providers,users,keys,reliability}`、`/admin/request-logs`、`/admin/request-logs/summary`、`/admin/request-logs/:id` 和 `/admin/users/:id/logs`。参数只能提供一次，且值必须为 `settled`；其他值、空值或重复值返回 `400`。未提供参数的既有接口继续按请求记录的计价金额响应。
+
+选择最终结算后，服务优先读取与请求、用户和密钥均匹配、状态为 `settled` 或 `expired` 的预留记录的 `settled_micros`，包括保守结算及后续实际用量调整；其次读取日志中的 `budget_charged_micros`，两者均不存在时沿用历史 `charged_cost`。读取不会重新扣款，也不会把进行中的预留当作最终结算。`metered_cost`、`standard_cost` 和原始计价快照保持原义。
+
+聚合接口按上述口径计算收费总额。日志列表、用户日志及独立详情保留原 `charged_cost`，额外提供 `settled_charged_cost`。成功响应的顶层同时包含 `chargeBasis: "settled"`。Web 校验该标记后显示最终金额，并在详情单独展示用量计价金额（Usage-priced amount）；对应 CSV 导出采用最终金额。刷新响应缺少标记或必需金额时，页面隐藏未确认数据。收费分配字段仍可能缺失或未知，不能据此推断账户余额。
+
+发布时先更新管理接口，再发布要求该响应标记的 Web；不要为兼容旧后端而移除前端确认校验。此参数不扩大接口权限或详情字段白名单。
+
 ### `GET /admin/stats`
 
 要求 `analytics.read`。统计中的近期日志仅为事件摘要；完整请求日志由需要 `logs.read` 的独立接口提供。成功和认证/权限错误响应均为 `Cache-Control: private, no-store`。

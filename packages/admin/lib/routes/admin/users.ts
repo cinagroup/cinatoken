@@ -1,6 +1,7 @@
 /**
  * 管理路由：`/admin/users` — 用户 CRUD、子资源 keys / logs / audit-logs / display-discounts / models。
  */
+import { readAdminChargeBasisQuery, adminChargeBasisOptions } from '@/lib/services/admin/read-charge-basis';
 import { Hono } from 'hono';
 import { consoleSubjectContract } from '@/lib/services/admin/console-subject-contract';
 import { parseUserListSortQuery } from '@octafuse/core/db/users-list-sort';
@@ -96,8 +97,10 @@ adminUsersRoutes.post('/', async (c) => {
 
 adminUsersRoutes.get('/:id/logs', async (c) => {
 	try {
+		const chargeBasis = readAdminChargeBasisQuery(c.req);
 		const repos = c.get('repositories');
 		const result = await getAdminUserLogs(repos, c.req.param('id'), {
+			...adminChargeBasisOptions(chargeBasis),
 			page: Math.max(1, parseInt(c.req.query('page') ?? '1', 10)),
 			page_size: Math.min(100, Math.max(1, parseInt(c.req.query('page_size') ?? '20', 10))),
 			status: c.req.query('status') ?? undefined,
@@ -106,6 +109,7 @@ adminUsersRoutes.get('/:id/logs', async (c) => {
 		return c.json(
 			normalizeApiTimeFields({
 				success: true as const,
+				...adminChargeBasisOptions(chargeBasis),
 				data: result.logs,
 				total: result.total,
 				page: result.page,

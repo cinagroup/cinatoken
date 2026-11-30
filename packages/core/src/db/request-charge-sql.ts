@@ -3,7 +3,7 @@ export function requestChargeSql(
 	basis?: 'settled',
 	log: 'api_key_request_logs' | 'rl' = 'api_key_request_logs',
 ): string {
-	if (basis !== 'settled') return 'charged_cost';
+	if (basis !== 'settled') return log === 'rl' ? 'rl.charged_cost' : 'charged_cost';
 	// A terminal ordinary reservation is the authoritative final debit, including
 	// conservative expiry and late actual reconciliation. Never adopt another
 	// user's/key's reservation or treat an in-flight hold as a completed charge.

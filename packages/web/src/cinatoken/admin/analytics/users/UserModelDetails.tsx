@@ -47,7 +47,7 @@ export function UserModelDetails(props: {
 	onRetry: () => void
 }) {
 	const { t } = useTranslation()
-	function money(value: number | undefined, digits = 4): string {
+	function money(value: number | undefined, digits = 6): string {
 		return (
 			formatAnalyticsMoney(value, props.currency, props.locale, digits) ??
 			(props.currency ? '—' : t(prefix + 'hidden'))

@@ -404,6 +404,7 @@ export interface DashboardOverview {
 	errorCategories: Array<{ category: DashboardErrorCategory; count: number }>;
 }
 export interface DashboardOverviewWindow {
+	chargeBasis?: 'settled';
 	startDate: string;
 	endDate: string;
 	previousStart: string;

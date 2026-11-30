@@ -101,8 +101,8 @@ export function createPostgresRequestLogsRepository(db: PostgresDatabaseClient):
 			return rows.length === 1;
 		},
 
-		async getAdminRequestLogById(id): Promise<RequestLogRow | null> {
-			const rows = await pg.unsafe<RequestLogRow[]>(adminRequestLogDetailSql('postgres'), [id]);
+		async getAdminRequestLogById(id, options): Promise<RequestLogRow | null> {
+			const rows = await pg.unsafe<RequestLogRow[]>(adminRequestLogDetailSql('postgres', options?.chargeBasis), [id]);
 			return rows[0] ?? null;
 		},
 

@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { I18nextProvider } from 'react-i18next'
 import { DASHBOARD_ACTIVITY_LIMIT } from '../../../../../admin/lib/dashboard-constants'
 import { CinaTokenApiError, createCinaTokenCookieTransport } from '../../api'
+import { createCinaTokenAdminApi } from '../api'
 import { DashboardOperations } from './DashboardOperations'
 import { createAdminDashboardApi } from './dashboard-api'
 import {
@@ -588,4 +589,22 @@ test('additive operations fields are projected away without rejecting verified s
 	})
 	assert.equal(JSON.stringify(parsed).includes('PRIVATE'), false)
 	assert.deepEqual(parsed.operations, operations)
+})
+
+test('production dashboard accepts final settlement acknowledgement before its strict envelope', async () => {
+	const calls: string[] = []
+	const api = createCinaTokenAdminApi(async (input) => {
+		const path = String(input)
+		calls.push(path)
+		if (path === '/api/admin/config/overview')
+			return Response.json({ success: true, data: overview })
+		return Response.json({
+			success: true,
+			chargeBasis: 'settled',
+			data: { ...stats, kpi: { ...stats.kpi, totalCost: 0.008282 } },
+		})
+	})
+	const snapshot = await api.dashboard({ kind: 'preset', value: '1d' })
+	assert.equal(snapshot.stats.kpi.totalCost, 0.008282)
+	assert.ok(calls.includes('/api/admin/stats?range=1d&charge_basis=settled'))
 })

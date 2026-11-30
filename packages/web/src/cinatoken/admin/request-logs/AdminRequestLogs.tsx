@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { AdminSettlementHint } from '../settlement-information'
 import { RequestLogFilters } from './RequestLogFilters'
 import { RequestLogTargetDialog } from './RequestLogTargetDialog'
 import { RequestLogsContent } from './RequestLogsContent'
@@ -61,6 +62,7 @@ export function AdminRequestLogs(props: RequestLogsProps) {
 					<p className='text-muted-foreground text-sm'>
 						{t(prefix + 'subtitle')}
 					</p>
+					<AdminSettlementHint />
 				</div>
 				<Button type='button' variant='outline' onClick={retry}>
 					{t(prefix + 'refresh')}

@@ -1,6 +1,7 @@
 /**
  * 管理路由：`/admin/request-logs` — 全站 `api_key_request_logs` 多维筛选分页（运维排障）。
  */
+import { readAdminChargeBasisQuery, adminChargeBasisOptions } from '@/lib/services/admin/read-charge-basis';
 import { Hono } from 'hono';
 import type { AdminEnv } from '@/lib/admin-env';
 import { requireAdminPrincipal } from '@/lib/middleware/admin-auth';
@@ -25,8 +26,10 @@ adminRequestLogsRoutes.use('*', requireAdminPrincipal);
  */
 adminRequestLogsRoutes.get('/summary', async (c) => {
 	try {
+		const chargeBasis = readAdminChargeBasisQuery(c.req);
 		const repos = c.get('repositories');
 		const result = await getRequestLogSummaryService(repos, {
+			...adminChargeBasisOptions(chargeBasis),
 			group_by: c.req.query('group_by') ?? undefined,
 			provider_ids: c.req.query('provider_ids') ?? undefined,
 			model_id: c.req.query('model_id') ?? undefined,
@@ -41,6 +44,7 @@ adminRequestLogsRoutes.get('/summary', async (c) => {
 		});
 		return c.json({
 			success: true,
+			...adminChargeBasisOptions(chargeBasis),
 			data: result.groups,
 			group_by: result.group_by,
 			start: result.start,
@@ -55,6 +59,7 @@ adminRequestLogsRoutes.get('/summary', async (c) => {
 /** 查询参数与 `listAdminGlobalRequestLogsService` 一致：page、page_size、id、api_key_id、user_email、ingress_host、model_id、model_ids、model_vendors、provider_id、provider_ids、provider_kinds、kinds、model_id_prefix、route_group、protocol、status、start_date、end_date。 */
 adminRequestLogsRoutes.get('/', async (c) => {
 	try {
+		const chargeBasis = readAdminChargeBasisQuery(c.req);
 		const repos = c.get('repositories');
 		if ((c.req.queries('ingress_host')?.length ?? 0) > 1) {
 			throw badRequest('ingress_host accepts one value');
@@ -66,6 +71,7 @@ adminRequestLogsRoutes.get('/', async (c) => {
 			throw badRequest('provider_ids accepts one comma-separated value');
 		}
 		const result = await listAdminGlobalRequestLogsService(repos, {
+			...adminChargeBasisOptions(chargeBasis),
 			page: c.req.query('page') ?? undefined,
 			page_size: c.req.query('page_size') ?? undefined,
 			id: c.req.query('id') ?? undefined,
@@ -90,6 +96,7 @@ adminRequestLogsRoutes.get('/', async (c) => {
 		return c.json(
 			normalizeApiTimeFields({
 				success: true,
+				...adminChargeBasisOptions(chargeBasis),
 				data: result.logs,
 				total: result.total,
 				page: result.page,
@@ -105,8 +112,10 @@ adminRequestLogsRoutes.get('/', async (c) => {
 /** Exact ID lookup is independent of the ordinary list's filters and pagination. */
 adminRequestLogsRoutes.get('/:id', async (c) => {
 	try {
+		const chargeBasis = readAdminChargeBasisQuery(c.req);
 		return c.json({
 			success: true,
+			...adminChargeBasisOptions(chargeBasis),
 			data: await getAdminRequestLogDetailService(
 				c.get('repositories'),
 				c.get('principal'),

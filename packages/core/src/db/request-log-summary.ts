@@ -2,6 +2,7 @@
  * `api_key_request_logs` 汇总查询（`GET /admin/request-logs/summary`）的三库共用 SQL 构造与行映射。
  * 分组列只来自白名单，调用方输入从不拼进 SQL；筛选值全部走绑定参数。
  */
+import { requestChargeSql } from './request-charge-sql';
 import { sqlMoneyRound } from '../lib/money-precision';
 import { sqliteRequestTimeCondition } from './sqlite-request-time';
 import type {
@@ -13,6 +14,7 @@ import { appendModelIdPrefixCondition, appendProviderIdsCondition, isoToSqlUtcMi
 export type RequestLogSummaryDialect = 'postgres' | 'mysql' | 'd1';
 
 export type RequestLogSummaryQueryOptions = {
+	chargeBasis?: 'settled';
 	groupBy: RequestLogSummaryDimension[];
 	startDate: string;
 	endDate: string;
@@ -102,7 +104,7 @@ export function buildRequestLogSummaryQuery(
 		? options.groupBy.map((dimension) => DIMENSION_LABEL_COLUMN[dimension]).filter((column): column is string => !!column)
 		: [];
 	const statusCount = (status: string) => `COALESCE(SUM(CASE WHEN status = '${status}' THEN 1 ELSE 0 END), 0)`;
-	const errorCost = (column: string) => moneyText(dialect, `SUM(CASE WHEN status = 'error' THEN ${column} ELSE 0 END)`);
+	const errorCost = (column: string) => moneyText(dialect, `SUM(CASE WHEN status = 'error' THEN ${column === 'charged_cost' ? requestChargeSql(options.chargeBasis) : column} ELSE 0 END)`);
 	const metrics = [
 		...labelColumns.map((column) => `MAX(${column}) AS ${column}`),
 		'COUNT(*) AS request_count',
@@ -111,7 +113,7 @@ export function buildRequestLogSummaryQuery(
 		`${statusCount('incomplete')} AS incomplete_count`,
 		`${statusCount('cancelled')} AS cancelled_count`,
 		...TOKEN_COLUMNS.map((column) => `COALESCE(SUM(${column}), 0) AS ${column}`),
-		...COST_COLUMNS.map((column) => `${moneyText(dialect, `SUM(${column})`)} AS ${column}`),
+		...COST_COLUMNS.map((column) => `${moneyText(dialect, `SUM(${column === 'charged_cost' ? requestChargeSql(options.chargeBasis) : column})`)} AS ${column}`),
 		`${errorCost('metered_cost')} AS error_metered_cost`,
 		`${errorCost('charged_cost')} AS error_charged_cost`,
 	];

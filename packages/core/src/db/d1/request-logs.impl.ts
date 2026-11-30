@@ -225,8 +225,8 @@ export function createD1RequestLogsRepository(db: D1DatabaseClient): RequestLogs
 			return Number(result.meta.changes ?? 0) === 1;
 		},
 
-		async getAdminRequestLogById(id): Promise<RequestLogRow | null> {
-			return raw.prepare(adminRequestLogDetailSql('d1')).bind(id).first<RequestLogRow>();
+		async getAdminRequestLogById(id, options): Promise<RequestLogRow | null> {
+			return raw.prepare(adminRequestLogDetailSql('d1', options?.chargeBasis)).bind(id).first<RequestLogRow>();
 		},
 
 		async getRequestLogByIdForOwner(options): Promise<GenerationRequestLogRow | null> {

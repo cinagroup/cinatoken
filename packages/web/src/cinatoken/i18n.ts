@@ -35,6 +35,7 @@ import { providerMessages } from './admin/providers/messages'
 import { adminReliabilityMessages } from './admin/reliability/messages'
 import { adminRequestLogMessages } from './admin/request-logs/messages'
 import { routeMessages } from './admin/routes/messages'
+import { adminSettlementMessages } from './admin/settlement-messages'
 import { adminSharedKeyMessages } from './admin/shared-keys/messages'
 import { adminSimulatorMessages } from './admin/simulator/simulator-messages'
 import { adminToolInvocationMessages } from './admin/tool-invocations/messages'
@@ -82,6 +83,10 @@ void i18n
 							adminRoutes: routeMessages[locale as keyof typeof routeMessages],
 							adminDataPolicies:
 								dataPolicyMessages[locale as keyof typeof dataPolicyMessages],
+							adminSettlement:
+								adminSettlementMessages[
+									locale as keyof typeof adminSettlementMessages
+								],
 							adminDashboard:
 								dashboardMessages[locale as keyof typeof dashboardMessages],
 							adminReliability:

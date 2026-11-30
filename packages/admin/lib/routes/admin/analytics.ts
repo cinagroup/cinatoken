@@ -1,6 +1,7 @@
 /**
  * 管理路由：`/admin/analytics/*` — 按模型、用户、供应商/模型维度的用量与可靠性统计。
  */
+import { readAdminChargeBasisQuery, adminChargeBasisOptions } from '@/lib/services/admin/read-charge-basis';
 import { Hono } from 'hono';
 import type { AdminEnv } from '@/lib/admin-env';
 import { requireAdminPrincipal } from '@/lib/middleware/admin-auth';
@@ -20,8 +21,10 @@ adminAnalyticsRoutes.use('*', requireAdminPrincipal);
 /** 查询参数：start_date、end_date、tag（模型标签筛选）、provider_id（供应商筛选）、user_email（用户邮箱精确匹配）、user_id、api_key_id。 */
 adminAnalyticsRoutes.get('/models', async (c) => {
 	try {
+		const chargeBasis = readAdminChargeBasisQuery(c.req);
 		const repos = c.get('repositories');
 		const result = await getModelAnalyticsService(repos, {
+			...adminChargeBasisOptions(chargeBasis),
 			start_date: c.req.query('start_date') ?? undefined,
 			end_date: c.req.query('end_date') ?? undefined,
 			tag: c.req.query('tag') ?? undefined,
@@ -33,6 +36,7 @@ adminAnalyticsRoutes.get('/models', async (c) => {
 		return c.json(
 			normalizeApiTimeFields({
 				success: true,
+				...adminChargeBasisOptions(chargeBasis),
 				data: result.data,
 				tags: result.tags,
 			}),
@@ -45,8 +49,10 @@ adminAnalyticsRoutes.get('/models', async (c) => {
 /** 查询参数：start_date、end_date、tag（模型标签筛选）、model_id、route_group。 */
 adminAnalyticsRoutes.get('/providers', async (c) => {
 	try {
+		const chargeBasis = readAdminChargeBasisQuery(c.req);
 		const repos = c.get('repositories');
 		const result = await getProviderAnalyticsService(repos, {
+			...adminChargeBasisOptions(chargeBasis),
 			start_date: c.req.query('start_date') ?? undefined,
 			end_date: c.req.query('end_date') ?? undefined,
 			tag: c.req.query('tag') ?? undefined,
@@ -56,6 +62,7 @@ adminAnalyticsRoutes.get('/providers', async (c) => {
 		return c.json(
 			normalizeApiTimeFields({
 				success: true,
+				...adminChargeBasisOptions(chargeBasis),
 				data: result.data,
 				tags: result.tags,
 			}),
@@ -68,13 +75,15 @@ adminAnalyticsRoutes.get('/providers', async (c) => {
 /** 查询参数：start_date、end_date、email（模糊）。 */
 adminAnalyticsRoutes.get('/users', async (c) => {
 	try {
+		const chargeBasis = readAdminChargeBasisQuery(c.req);
 		const repos = c.get('repositories');
 		const data = await getUserAnalyticsService(repos, {
+			...adminChargeBasisOptions(chargeBasis),
 			start_date: c.req.query('start_date') ?? undefined,
 			end_date: c.req.query('end_date') ?? undefined,
 			email: c.req.query('email') ?? undefined,
 		});
-		return c.json(normalizeApiTimeFields({ success: true, data }));
+		return c.json(normalizeApiTimeFields({ success: true, ...adminChargeBasisOptions(chargeBasis), data }));
 	} catch (error) {
 		return handleAdminRouteError(c, error, 'Failed to get user analytics');
 	}
@@ -83,13 +92,15 @@ adminAnalyticsRoutes.get('/users', async (c) => {
 /** 查询参数：start_date、end_date、user_id（必填，UUID 或 ext: 路由）。 */
 adminAnalyticsRoutes.get('/keys', async (c) => {
 	try {
+		const chargeBasis = readAdminChargeBasisQuery(c.req);
 		const repos = c.get('repositories');
 		const data = await getKeyAnalyticsService(repos, {
+			...adminChargeBasisOptions(chargeBasis),
 			start_date: c.req.query('start_date') ?? undefined,
 			end_date: c.req.query('end_date') ?? undefined,
 			user_id: c.req.query('user_id') ?? undefined,
 		});
-		return c.json(normalizeApiTimeFields({ success: true, data }));
+		return c.json(normalizeApiTimeFields({ success: true, ...adminChargeBasisOptions(chargeBasis), data }));
 	} catch (error) {
 		return handleAdminRouteError(c, error, 'Failed to get key analytics');
 	}
@@ -98,12 +109,14 @@ adminAnalyticsRoutes.get('/keys', async (c) => {
 /** 查询参数：start_date、end_date。 */
 adminAnalyticsRoutes.get('/reliability', async (c) => {
 	try {
+		const chargeBasis = readAdminChargeBasisQuery(c.req);
 		const repos = c.get('repositories');
 		const data = await getReliabilityAnalyticsService(repos, {
+			...adminChargeBasisOptions(chargeBasis),
 			start_date: c.req.query('start_date') ?? undefined,
 			end_date: c.req.query('end_date') ?? undefined,
 		});
-		return c.json(normalizeApiTimeFields({ success: true, data }));
+		return c.json(normalizeApiTimeFields({ success: true, ...adminChargeBasisOptions(chargeBasis), data }));
 	} catch (error) {
 		return handleAdminRouteError(c, error, 'Failed to get reliability analytics');
 	}

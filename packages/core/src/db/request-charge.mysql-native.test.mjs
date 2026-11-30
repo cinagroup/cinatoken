@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { createConnection, createPool } from 'mysql2/promise';
 import { createMySqlRequestLogsRepository } from './mysql/request-logs.impl.ts';
+import { createMySqlAdminAnalyticsRepository } from './mysql/admin-analytics.impl.ts';
 
 test('native MySQL Activity retains micro-units across owner-bound settlement reads', {
 	timeout: 120_000,
@@ -94,8 +95,45 @@ test('native MySQL Activity retains micro-units across owner-bound settlement re
 		assert.equal((await repo.queryRequestTimeseries({ ...query, granularity: 'hour' }))[0].chargedCost, 0.208292);
 		assert.equal((await repo.getRequestStatsByRange(filters)).chargedCost, 0.509034);
 		assert.ok((await repo.getRequestLogs(filters)).logs.every(row => !Object.hasOwn(row, 'settled_charged_cost')));
+		// Exercise the new Admin aggregates on this same owned native engine.
+		await pool.query(`ALTER TABLE users ADD COLUMN email VARCHAR(128), ADD COLUMN budget_max DECIMAL(18,6) DEFAULT 1, ADD COLUMN budget_spent DECIMAL(18,6) DEFAULT 0, ADD COLUMN wallet_granted DECIMAL(18,6) DEFAULT 0, ADD COLUMN wallet_spent DECIMAL(18,6) DEFAULT 0`);
+		await pool.query(`ALTER TABLE api_key_request_logs ADD COLUMN user_email VARCHAR(128), ADD COLUMN provider_id VARCHAR(64) DEFAULT 'provider', ADD COLUMN route_group VARCHAR(64) DEFAULT 'default', ADD COLUMN reasoning_tokens INT DEFAULT 0, ADD COLUMN first_reasoning_token_ms INT, ADD COLUMN first_token_ms INT DEFAULT 1, ADD COLUMN stream_duration_ms INT DEFAULT 5, ADD COLUMN upstream_response_ms INT DEFAULT 5, ADD COLUMN upstream_failover_count INT DEFAULT 0, ADD COLUMN upstream_attempt_count INT DEFAULT 1, ADD COLUMN error_message TEXT`);
+		await pool.query("UPDATE users SET email=CONCAT(id,'@example.invalid')");
+		await pool.query("UPDATE api_key_request_logs SET user_email=CONCAT(user_id,'@example.invalid')");
+		await pool.query('CREATE TABLE api_keys(id VARCHAR(64) PRIMARY KEY,name VARCHAR(64),user_id VARCHAR(64))');
+		await pool.query("INSERT INTO api_keys VALUES('key','Key','alice'),('idle','Idle','alice')");
+		await pool.query('CREATE TABLE providers(id VARCHAR(64) PRIMARY KEY,name VARCHAR(64))');
+		await pool.query("INSERT INTO providers VALUES('provider','Provider')");
+		await pool.query('CREATE TABLE model_tags(model_id VARCHAR(64),tag VARCHAR(64))');
+		await pool.query("INSERT INTO model_tags VALUES('model','tag')");
+		const analytics = createMySqlAdminAnalyticsRepository({ driver: 'mysql', raw: pool, drizzle: {} });
+		const sum = rows => Math.round(rows.reduce((n, row) => n + Number(row.charged_cost), 0) * 1e6);
+		for (const [chargeBasis, expected] of [[undefined, 18509034], ['settled', 18208292]]) {
+			const options = { start: '2026-11-29 11:00:00', end: '2026-11-29 13:00:00', ...(chargeBasis ? { chargeBasis } : {}) };
+			assert.equal(sum(await analytics.queryModelAnalytics({ ...options, tag: 'tag' })), expected - 18000000);
+			assert.equal(sum(await analytics.queryProviderAnalytics({ ...options, tag: 'tag' })), expected - 18000000);
+			for (const rows of [
+				await analytics.queryUserAnalytics(options),
+				await analytics.queryProviderReliability(options),
+				await analytics.queryModelProviderReliability(options),
+			]) assert.equal(sum(rows), expected);
+			assert.equal(sum(await analytics.queryKeyAnalytics({ ...options, userId: 'alice' })), expected - 9000000);
+			const overview = await repo.getDashboardOverview({
+				chargeBasis, startDate: options.start, endDate: options.end,
+				previousStart: '2026-11-29 09:00:00', previousEnd: options.start,
+			});
+			assert.equal(Math.round(overview.current.charged * 1e6), expected);
+			assert.equal(overview.current.requests, 11);
+			const summary = await repo.getRequestLogSummary({
+				chargeBasis, startDate: filters.startDate, endDate: filters.endDate, groupBy: ['status'], limit: 10,
+			});
+			assert.equal(sum(summary), expected);
+			const error = summary.find(row => row.status === 'error');
+			assert.equal(error.charged_cost, chargeBasis ? '0.008257' : '0.000000');
+			assert.equal(error.error_charged_cost, error.charged_cost);
+		}
 		console.log(JSON.stringify({ mysql: precision.version, defaultDivisionLostMicroUnit: true,
-			settledMicros: 208292, rows: page.total, scope: 'Owned minimal schema and actual repository reads; no accounting writers or production database' }));
+			settledMicros: 208292, rows: page.total, adminAggregates: true, scope: 'Owned minimal schema and actual Activity/Admin reads; no accounting writers or production database' }));
 	} finally {
 		await pool?.end();
 		try { if (created) await admin.query(`DROP DATABASE \`${name}\``); }
