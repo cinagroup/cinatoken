@@ -2,6 +2,7 @@
 import { Fragment, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../../../components/ui/button'
+import { AdminLink } from '../../AdminLink'
 import type { AnalyticsDetailState } from '../models/analytics-drilldowns'
 import type { ModelAnalyticsRow } from '../models/model-analytics-contracts'
 import {
@@ -115,13 +116,13 @@ export function UserKeyDetails(props: {
 														{name}
 													</Button>
 													{props.logsAllowed && (
-														<a
+														<AdminLink
 															href={userKeyLogHref(userId, id, props.range)}
 															className='text-muted-foreground block text-xs underline'
 															aria-label={t(prefix + 'keyLogs', { name })}
 														>
 															{t(prefix + 'viewLogs')}
-														</a>
+														</AdminLink>
 													)}
 												</>
 											) : (

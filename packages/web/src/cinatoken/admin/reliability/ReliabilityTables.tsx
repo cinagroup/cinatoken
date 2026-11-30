@@ -1,6 +1,7 @@
 /* Copyright (C) 2023-2026 CinaGroup. SPDX-License-Identifier: AGPL-3.0-or-later */
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { AdminLink } from '../AdminLink'
 import type { AnalyticsProviderDirectory } from '../analytics/providers/analytics-provider-directory'
 import { formatMoney, formatNumber } from '../dashboard/dashboard-format'
 import {
@@ -62,7 +63,7 @@ function ReliabilityCells(
 		const count = formatNumber(props.row.error_count, props.locale)
 		if (!props.logsAllowed || !props.range) return count
 		return (
-			<a
+			<AdminLink
 				href={reliabilityErrorLogHref(props.range, props.row.provider_id)}
 				className='text-primary underline'
 				aria-label={t(prefix + 'providerErrors', {
@@ -70,7 +71,7 @@ function ReliabilityCells(
 				})}
 			>
 				{count}
-			</a>
+			</AdminLink>
 		)
 	}
 	return (

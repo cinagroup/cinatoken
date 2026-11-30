@@ -2,6 +2,7 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { CinaTokenApiError } from '../../api'
+import { AdminLink } from '../AdminLink'
 import { AdminSettlementHint } from '../settlement-information'
 import { ToolInvocationFilters } from './ToolInvocationFilters'
 import { ToolInvocationTable } from './ToolInvocationTable'
@@ -57,7 +58,7 @@ export function AdminToolInvocations(props: ToolInvocationsProps) {
 					<AdminSettlementHint />
 				</div>
 				<div className='flex flex-wrap items-center gap-3 text-sm'>
-					<a
+					<AdminLink
 						href={props.search.source === 'mcp' ? '/admin/mcp' : '/admin/tools'}
 						className='text-primary underline-offset-2 hover:underline'
 					>
@@ -67,22 +68,22 @@ export function AdminToolInvocations(props: ToolInvocationsProps) {
 									? 'invocations.configureMcp'
 									: 'invocations.configureTools')
 						)}
-					</a>
+					</AdminLink>
 					{props.search.source === 'all' && (
-						<a
+						<AdminLink
 							href='/admin/mcp'
 							className='text-primary underline-offset-2 hover:underline'
 						>
 							{t(prefix + 'invocations.configureMcp')}
-						</a>
+						</AdminLink>
 					)}
 					{requestLogsHref ? (
-						<a
+						<AdminLink
 							href={requestLogsHref}
 							className='bg-background hover:bg-muted rounded-md border px-3 py-2 font-medium'
 						>
 							{t(prefix + 'invocations.openInRequestLogs')}
-						</a>
+						</AdminLink>
 					) : (
 						<span className='text-muted-foreground rounded-md border px-3 py-2'>
 							{t(prefix + 'invocations.openInRequestLogs')}

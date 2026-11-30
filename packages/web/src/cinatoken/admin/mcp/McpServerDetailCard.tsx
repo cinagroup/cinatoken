@@ -9,6 +9,7 @@ import {
 	CardHeader,
 	CardTitle,
 } from '@/components/ui/card'
+import { AdminLink } from '../AdminLink'
 import { McpJson, McpNotice, McpStatus, mcpPrefix } from './McpFields'
 import { McpLastSync } from './McpLastSync'
 import { McpPricingDetails } from './McpPricingFields'
@@ -116,12 +117,12 @@ export function McpServerDetailCard(props: {
 						</AlertDescription>
 					</Alert>
 				)}
-				<a
+				<AdminLink
 					href={mcpInvocationHref(server.slug)}
 					className='text-primary self-start text-sm underline-offset-2 hover:underline'
 				>
 					{t(mcpPrefix + 'invocations')}
-				</a>
+				</AdminLink>
 				<details className='min-w-0 rounded-lg border p-4'>
 					<summary className='cursor-pointer text-sm font-medium'>
 						{t(mcpPrefix + 'connection')}

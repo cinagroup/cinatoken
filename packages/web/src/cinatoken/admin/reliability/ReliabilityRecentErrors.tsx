@@ -1,5 +1,6 @@
 /* Copyright (C) 2023-2026 CinaGroup. SPDX-License-Identifier: AGPL-3.0-or-later */
 import { useTranslation } from 'react-i18next'
+import { AdminLink } from '../AdminLink'
 import type { AnalyticsProviderDirectory } from '../analytics/providers/analytics-provider-directory'
 import { formatTime } from '../dashboard/dashboard-format'
 import {
@@ -36,12 +37,12 @@ export function ReliabilityRecentErrors(props: {
 					</p>
 				</div>
 				{props.logsAllowed && props.range && (
-					<a
+					<AdminLink
 						className='text-primary text-sm underline-offset-4 hover:underline'
 						href={reliabilityErrorLogHref(props.range)}
 					>
 						{t(prefix + 'viewAllErrors')}
-					</a>
+					</AdminLink>
 				)}
 			</div>
 			<div className='bg-card overflow-x-auto rounded-xl border'>

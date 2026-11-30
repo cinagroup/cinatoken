@@ -1,6 +1,7 @@
 /* Copyright (C) 2023-2026 CinaGroup. SPDX-License-Identifier: AGPL-3.0-or-later */
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
+import { AdminLink } from '../../AdminLink'
 import {
 	type SortDirection,
 	type TokenMode,
@@ -128,7 +129,7 @@ export function UserAnalyticsTable(props: {
 												</span>
 											)}
 											{props.logsAllowed && (
-												<a
+												<AdminLink
 													className='text-muted-foreground hover:text-primary text-xs underline'
 													href={userLogHref(row.user_email, props.range)}
 													aria-label={t(prefix + 'userLogs', {
@@ -136,7 +137,7 @@ export function UserAnalyticsTable(props: {
 													})}
 												>
 													{t(prefix + 'viewLogs')}
-												</a>
+												</AdminLink>
 											)}
 										</div>
 									</td>

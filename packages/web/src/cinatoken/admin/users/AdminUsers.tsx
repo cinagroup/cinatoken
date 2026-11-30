@@ -70,7 +70,10 @@ export function AdminUsers(props: {
 					</Button>
 				</div>
 			</header>
-			<AdminListTimezone display={manager.display} />
+			<AdminListTimezone
+				display={manager.display}
+				pending={manager.displayQuery.isFetching}
+			/>
 			<UserFilters
 				key={JSON.stringify([
 					props.search.email,

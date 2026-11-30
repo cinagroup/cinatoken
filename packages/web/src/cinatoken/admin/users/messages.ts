@@ -1,5 +1,11 @@
 /* Copyright (C) 2023-2026 CinaGroup. SPDX-License-Identifier: AGPL-3.0-or-later */
 const strings = {
+	displayLoading: [
+		'Loading display settings…',
+		'正在加载显示设置…',
+		'表示設定を読み込んでいます…',
+		'표시 설정을 불러오는 중…',
+	],
 	timezoneConfigured: [
 		'Business timezone: {{timezone}}',
 		'业务时区：{{timezone}}',

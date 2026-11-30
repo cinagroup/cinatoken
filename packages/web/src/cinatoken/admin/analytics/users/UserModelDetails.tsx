@@ -1,6 +1,7 @@
 /* Copyright (C) 2023-2026 CinaGroup. SPDX-License-Identifier: AGPL-3.0-or-later */
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { AdminLink } from '../../AdminLink'
 import {
 	AnalyticsQualityHelp,
 	StreamSpeedValue,
@@ -112,7 +113,7 @@ export function UserModelDetails(props: {
 									<tr key={JSON.stringify([model.model_id, model.route_group])}>
 										<td className='min-w-48 px-3 py-3 break-all'>
 											{props.logsAllowed ? (
-												<a
+												<AdminLink
 													className='text-primary hover:underline'
 													href={
 														props.keyScope
@@ -133,7 +134,7 @@ export function UserModelDetails(props: {
 													})}
 												>
 													{model.model_id}
-												</a>
+												</AdminLink>
 											) : (
 												model.model_id
 											)}

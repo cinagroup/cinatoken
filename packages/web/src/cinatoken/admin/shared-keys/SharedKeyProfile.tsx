@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { AdminLink } from '../AdminLink'
 import { SharedKeyPrices } from './SharedKeyPrices'
 import type { AdminSharedKeyRow } from './shared-key-contracts'
 import {
@@ -71,14 +72,14 @@ export function SharedKeyProfile(props: {
 						{props.row.sellerUserId}
 					</dd>
 					{props.canReadUser && (
-						<a
+						<AdminLink
 							className='text-primary text-xs underline'
 							href={
 								'/admin/users/' + encodeURIComponent(props.row.sellerUserId)
 							}
 						>
 							{t(prefix + 'userDetail')}
-						</a>
+						</AdminLink>
 					)}
 				</div>
 				<div>

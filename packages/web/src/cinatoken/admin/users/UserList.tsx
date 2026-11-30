@@ -1,5 +1,6 @@
 /* Copyright (C) 2023-2026 CinaGroup. SPDX-License-Identifier: AGPL-3.0-or-later */
 import { useTranslation } from 'react-i18next'
+import { AdminLink } from '../AdminLink'
 import { RateLimitSummary } from '../gateway-keys/RateLimitEditor'
 import { formatUserDetailTime } from '../user-detail/user-detail-format'
 import type { AdminUserListRow } from './users-contracts'
@@ -148,12 +149,12 @@ function MobileUserRow(props: RowProps) {
 		<article className='bg-card space-y-3 rounded-xl border p-4'>
 			<div className='flex flex-wrap items-start justify-between gap-2'>
 				<div className='min-w-0'>
-					<a
+					<AdminLink
 						href={labels.detailUrl}
 						className='text-primary font-medium break-all underline-offset-2 hover:underline'
 					>
 						{props.row.email}
-					</a>
+					</AdminLink>
 					<p className='text-muted-foreground font-mono text-xs break-all'>
 						{props.row.id}
 					</p>
@@ -191,12 +192,12 @@ function DesktopUserRow(props: RowProps) {
 	return (
 		<tr className='border-b last:border-b-0'>
 			<td className='px-4 py-3 align-top'>
-				<a
+				<AdminLink
 					href={labels.detailUrl}
 					className='text-primary font-medium break-all underline-offset-2 hover:underline'
 				>
 					{props.row.email}
-				</a>
+				</AdminLink>
 				<p className='text-muted-foreground font-mono text-xs break-all'>
 					{props.row.id}
 				</p>

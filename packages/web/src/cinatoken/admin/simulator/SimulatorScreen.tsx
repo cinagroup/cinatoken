@@ -1,5 +1,6 @@
 /* Copyright (C) 2023-2026 CinaGroup. SPDX-License-Identifier: AGPL-3.0-or-later */
 import { useTranslation } from 'react-i18next'
+import { AdminLink } from '../AdminLink'
 import { SimulatorRequest } from './SimulatorRequest'
 import { SimulatorResponse } from './SimulatorResponse'
 import { SimulatorRouting } from './SimulatorRouting'
@@ -26,9 +27,9 @@ export function SimulatorScreen(props: SimulatorScreenProps) {
 				<p role='alert' className='rounded-xl border p-4'>
 					{t('cinatoken.adminSimulator.invalidTarget')}
 				</p>
-				<a href='/admin/simulator' className='text-primary underline'>
+				<AdminLink href='/admin/simulator' className='text-primary underline'>
 					{t('cinatoken.adminSimulator.clearTarget')}
-				</a>
+				</AdminLink>
 			</main>
 		)
 	return (

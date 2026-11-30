@@ -1,6 +1,7 @@
 /* Copyright (C) 2023-2026 CinaGroup. SPDX-License-Identifier: AGPL-3.0-or-later */
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { AdminLink } from '../AdminLink'
 import type { SharedKeyConfirmationKind } from './SharedKeyConfirmation'
 import { SharedKeyPrices } from './SharedKeyPrices'
 import type {
@@ -67,14 +68,14 @@ export function SharedKeysTable(props: {
 									{row.sellerUserId}
 								</p>
 								{props.capabilities.user_detail && (
-									<a
+									<AdminLink
 										className='text-primary text-xs underline'
 										href={
 											'/admin/users/' + encodeURIComponent(row.sellerUserId)
 										}
 									>
 										{t(prefix + 'userDetail')}
-									</a>
+									</AdminLink>
 								)}
 							</td>
 							<td className='px-3 py-3'>{row.channelType}</td>

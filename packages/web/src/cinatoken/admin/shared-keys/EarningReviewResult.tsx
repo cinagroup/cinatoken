@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { AdminLink } from '../AdminLink'
 import { requestLogTargetHref } from '../request-logs/request-log-target'
 import type { AdminEarningReviewResult } from './review-contracts'
 
@@ -58,12 +59,12 @@ export function EarningReviewResult(props: {
 						<li key={id} className='flex flex-wrap items-center gap-2'>
 							<code className='text-xs break-all'>{id}</code>
 							{props.canReadLogs && (
-								<a
+								<AdminLink
 									className='text-primary text-sm underline underline-offset-4'
 									href={requestLogTargetHref(id)}
 								>
 									{t(prefix + 'openLog')}
-								</a>
+								</AdminLink>
 							)}
 							<Button
 								type='button'

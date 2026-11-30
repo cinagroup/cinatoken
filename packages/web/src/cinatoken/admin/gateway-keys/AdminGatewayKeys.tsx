@@ -96,14 +96,17 @@ function GatewayKeysSession(props: Props) {
 					{t(prefix + 'refresh')}
 				</Button>
 			</header>
-			<AdminListTimezone display={manager.display} />
+			<AdminListTimezone
+				display={manager.display}
+				pending={manager.displayQuery.isFetching}
+			/>
 			<GatewayKeysFilters
 				key={JSON.stringify(props.search)}
 				search={props.search}
 				currency={manager.currency}
 				onChange={props.onSearchChange}
 			/>
-			{manager.currency === null && (
+			{!manager.displayQuery.isFetching && manager.currency === null && (
 				<p role='status' className='text-muted-foreground text-sm'>
 					{t(prefix + 'currencyUnavailable')}
 				</p>

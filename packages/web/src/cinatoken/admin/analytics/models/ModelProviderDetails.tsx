@@ -1,6 +1,7 @@
 /* Copyright (C) 2023-2026 CinaGroup. SPDX-License-Identifier: AGPL-3.0-or-later */
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { AdminLink } from '../../AdminLink'
 import { ProviderDimensionInfo } from '../providers/ProviderDimensionInfo'
 import type { AnalyticsProviderDirectory } from '../providers/analytics-provider-directory'
 import { ModelMetricCells } from './ModelMetricCells'
@@ -97,12 +98,12 @@ export function ModelProviderDetails(props: {
 								<tr key={provider.provider_id}>
 									<td className='min-w-48 px-3 py-3 break-all'>
 										{props.logsAllowed ? (
-											<a
+											<AdminLink
 												className='text-primary hover:underline'
 												href={modelLogHref(props.row, props.range, provider)}
 											>
 												{provider.provider_name ?? provider.provider_id}
-											</a>
+											</AdminLink>
 										) : (
 											(provider.provider_name ?? provider.provider_id)
 										)}

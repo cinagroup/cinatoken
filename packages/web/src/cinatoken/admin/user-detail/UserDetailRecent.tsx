@@ -1,5 +1,6 @@
 /* Copyright (C) 2023-2026 CinaGroup. SPDX-License-Identifier: AGPL-3.0-or-later */
 import { useTranslation } from 'react-i18next'
+import { AdminLink } from '../AdminLink'
 import { AuditLogTable } from '../audit-logs/AuditLogTable'
 import type { AuditLog } from '../audit-logs/audit-log-contracts'
 import { RequestChargeSplit } from '../request-logs/RequestChargeSplit'
@@ -36,9 +37,12 @@ export function UserDetailRecent(props: RecentProps) {
 					<h2 className='text-lg font-semibold'>
 						{t(prefix + 'recentRequests')}
 					</h2>
-					<a className='text-primary text-sm underline' href={requestUrl}>
+					<AdminLink
+						className='text-primary text-sm underline'
+						href={requestUrl}
+					>
 						{t(prefix + 'more')}
-					</a>
+					</AdminLink>
 				</div>
 				<AdminSettlementHint />
 				<RecentRequests {...props} />
@@ -48,9 +52,9 @@ export function UserDetailRecent(props: RecentProps) {
 					<h2 className='text-lg font-semibold'>
 						{t(prefix + 'recentAudits')}
 					</h2>
-					<a className='text-primary text-sm underline' href={auditUrl}>
+					<AdminLink className='text-primary text-sm underline' href={auditUrl}>
 						{t(prefix + 'more')}
-					</a>
+					</AdminLink>
 				</div>
 				<RecentAudits {...props} />
 			</section>

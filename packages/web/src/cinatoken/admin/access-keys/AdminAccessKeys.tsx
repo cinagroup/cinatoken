@@ -203,7 +203,12 @@ export function AdminAccessKeys(props: AccessKeysProps) {
 					{t(prefix + 'consoleOnly')}
 				</p>
 			</header>
-			{!deniedView && <AdminListTimezone display={displayState.display} />}
+			{!deniedView && (
+				<AdminListTimezone
+					display={displayState.display}
+					pending={displayState.query.isFetching}
+				/>
+			)}
 			{content}
 		</main>
 	)

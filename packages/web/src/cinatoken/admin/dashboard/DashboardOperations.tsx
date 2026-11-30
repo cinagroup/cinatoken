@@ -1,5 +1,6 @@
 /* Copyright (C) 2023-2026 CinaGroup. SPDX-License-Identifier: AGPL-3.0-or-later */
 import { useTranslation } from 'react-i18next'
+import { AdminLink } from '../AdminLink'
 import { DashboardComparison } from './DashboardComparison'
 import type { DashboardSnapshot } from './dashboard-contracts'
 import { formatMoney, formatNumber } from './dashboard-format'
@@ -85,12 +86,12 @@ export function DashboardOperations(props: Props) {
 				<section className={panel} aria-label={t(prefix + 'quality')}>
 					<div className='flex flex-wrap justify-between gap-2'>
 						<h2 className='font-medium'>{t(prefix + 'quality')}</h2>
-						<a
+						<AdminLink
 							className='text-sm underline underline-offset-4'
 							href='/admin/analytics/reliability'
 						>
 							{t(prefix + 'viewReliability')}
-						</a>
+						</AdminLink>
 					</div>
 					<dl className='grid grid-cols-2 gap-4'>
 						{quality.map((row) => (
@@ -110,12 +111,12 @@ export function DashboardOperations(props: Props) {
 					<p className='text-muted-foreground text-xs'>
 						{t(prefix + 'coverageBasis')}
 					</p>
-					<a
+					<AdminLink
 						href={logsHref}
 						className='inline-block text-sm underline underline-offset-4'
 					>
 						{t(prefix + 'recentErrors')}
-					</a>
+					</AdminLink>
 					<dl className='flex flex-wrap gap-x-5 gap-y-2 text-xs'>
 						{operations.errorCategories.map((row) => (
 							<div key={row.category} className='flex gap-2'>
@@ -156,12 +157,12 @@ export function DashboardOperations(props: Props) {
 							return (
 								<li key={provider.id || index}>
 									{provider.id ? (
-										<a
+										<AdminLink
 											href={`/admin/request-logs?${params}`}
 											className='flex justify-between gap-4 py-3 hover:underline'
 										>
 											{details}
-										</a>
+										</AdminLink>
 									) : (
 										<div className='flex justify-between gap-4 py-3'>
 											{details}
