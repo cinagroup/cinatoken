@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createHash,randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {setImmediate as nextTurn} from 'node:timers/promises';
 import {waitForSseFixturePhase} from './wait-for-sse-fixture-phase.mjs';
 import {createSqliteD1} from '../../src/test-support/sqlite-d1.ts';
 import {drainNodeBackgroundWork} from '../../src/runtime/schedule-background-work.ts';
@@ -18,17 +17,18 @@ import {SSE_HOST_EXPIRY_MS,withSseSnapshotHostExpiry} from './images-sse-host-ex
 import {createImagesSseHostExpiryGateway,SSE_HOST_EXPIRY_HEADER} from './images-sse-host-expiry-gateway-handler.ts';
 
 const flush=async()=>{for(let i=0;i<100;i++)await Promise.resolve();};
+const realSetTimeout=globalThis.setTimeout;
 
 test('phase wait reaches deferred fixture I/O while expiry time remains frozen',{timeout:1000},async t=>{
   t.mock.timers.enable({apis:['setTimeout']});
   let phase='starting',expired=false;
   setTimeout(()=>{expired=true;},45000);
-  const ready=(async()=>{await nextTurn();await nextTurn();phase='held-after-insert';})();
+  const ready=new Promise(resolve=>realSetTimeout(()=>{phase='held-after-insert';resolve();},50));
   await waitForSseFixturePhase(()=>({phase}),'held-after-insert');
   await ready;assert.equal(expired,false);
   t.mock.timers.tick(44999);assert.equal(expired,false);
   t.mock.timers.tick(1);assert.equal(expired,true);
-  await assert.rejects(waitForSseFixturePhase(()=>({phase:'missing'}),'held-after-insert'),/did not reach phase/);
+  await assert.rejects(waitForSseFixturePhase(()=>({phase:'missing'}),'held-after-insert',5),/did not reach phase/);
 });
 
 async function setup(t,mode){
