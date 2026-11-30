@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { CinaTokenApiError } from '../../api'
 import { ReliabilityRangeControls } from '../reliability/ReliabilityRangeControls'
 import type { ReliabilityRange } from '../reliability/reliability-range'
+import { AdminSettlementHint } from '../settlement-information'
 import { DashboardOperations } from './DashboardOperations'
 import { DashboardOverview } from './DashboardOverview'
 import { RecentPanel } from './DashboardRecent'
@@ -180,6 +181,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
 					<p className='text-muted-foreground mt-1 text-sm'>
 						{t(prefix + 'subtitle')}
 					</p>
+					<AdminSettlementHint />
 				</div>
 				<div className='flex flex-wrap items-center gap-3'>
 					<label className='text-muted-foreground flex items-center gap-2 text-sm'>

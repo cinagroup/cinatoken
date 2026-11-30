@@ -16,7 +16,7 @@ export function formatMoney(
 	value: number,
 	currency: DashboardDisplayConfig['billingCurrency'],
 	locale: string,
-	maximumFractionDigits = 4
+	maximumFractionDigits = 6
 ): string {
 	return new Intl.NumberFormat(locale, {
 		style: 'currency',

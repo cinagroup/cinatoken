@@ -7,7 +7,11 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { I18nextProvider } from 'react-i18next'
 import { ProviderAnalyticsTable } from '../providers/ProviderAnalyticsTable'
 import { adminProviderAnalyticsMessages } from '../providers/messages'
+import { UserModelDetails } from '../users/UserModelDetails'
+import { userAnalyticsRowSchema } from '../users/user-analytics-contracts'
+import { userAnalyticsFixtureRow } from '../users/user-analytics-fixtures'
 import { ModelAnalyticsTable } from './ModelAnalyticsTable'
+import { ModelMetricCells } from './ModelMetricCells'
 import type { AnalyticsView } from './analytics-view'
 import { adminModelAnalyticsMessages } from './messages'
 import {
@@ -66,6 +70,33 @@ const base = {
 	onSort: () => assert.fail('SSR must not dispatch sorting'),
 	onToggle: () => assert.fail('SSR must not open details'),
 }
+
+test('analytics cells and user model drilldowns retain micro-unit charges', async () => {
+	for (const charged_cost of [0.000001, 0.008257]) {
+		const row = { ...model, charged_cost }
+		const cells = await render(
+			createElement(ModelMetricCells, {
+				...base,
+				row,
+				kind: 'main',
+				view: 'cost',
+			})
+		)
+		assert.ok(cells.includes(`$${charged_cost.toFixed(6)}`))
+		const detail = await render(
+			createElement(UserModelDetails, {
+				...base,
+				row: userAnalyticsRowSchema.parse(userAnalyticsFixtureRow),
+				detail: [row],
+				loading: false,
+				error: false,
+				logsAllowed: false,
+				onRetry: () => assert.fail('SSR must not retry'),
+			})
+		)
+		assert.ok(detail.includes(`$${charged_cost.toFixed(6)}`))
+	}
+})
 async function render(node: ReactNode): Promise<string> {
 	const i18n = createInstance()
 	await i18n.init({

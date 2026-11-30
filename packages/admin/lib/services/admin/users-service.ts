@@ -2,6 +2,7 @@
  * 管理端 `/admin/users`：列表、按外部对幂等创建、详情（懒重置预算）、计划/资料 PATCH、
  * 物理删除、子资源 keys / request-logs / audit-logs。
  */
+import { adminChargeBasisOptions } from './read-charge-basis';
 import {
 	defaultWorkspaceId,
 	type BudgetPeriod,
@@ -1240,6 +1241,7 @@ export async function getAdminUserLogs(
 	repos: GatewayRepositories,
 	rawUser: string,
 	input: {
+		chargeBasis?: 'settled';
 		page?: number;
 		page_size?: number;
 		status?: string;
@@ -1262,6 +1264,7 @@ export async function getAdminUserLogs(
 	}
 
 	const { logs, total } = await repos.requestLogs.getRequestLogs({
+		...adminChargeBasisOptions(input.chargeBasis),
 		page,
 		pageSize: page_size,
 		userId,

@@ -105,7 +105,7 @@ export function formatAnalyticsMoney(
 	value: number | undefined,
 	currency: 'USD' | 'CNY' | null,
 	locale: string,
-	digits = 4
+	digits = 6
 ): string | null {
 	if (!currency || value === undefined) return null
 	return new Intl.NumberFormat(locale, {

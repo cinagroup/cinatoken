@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { CinaTokenApiError } from '../../api'
 import { useAnalyticsProviderDirectory } from '../analytics/providers/use-analytics-provider-directory'
+import { AdminSettlementHint } from '../settlement-information'
 import { ReliabilityDirectoryStatus } from './ReliabilityDirectoryStatus'
 import { ReliabilityInsights } from './ReliabilityInsights'
 import { ReliabilityRangeControls } from './ReliabilityRangeControls'
@@ -133,6 +134,7 @@ export function AdminReliability(props: AdminReliabilityProps) {
 					<p className='text-muted-foreground mt-1 text-sm'>
 						{t(prefix + 'subtitle')}
 					</p>
+					<AdminSettlementHint />
 				</div>
 				<Button
 					type='button'

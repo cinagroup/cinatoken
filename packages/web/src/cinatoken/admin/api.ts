@@ -20,6 +20,7 @@ import { createProvidersApi } from './provider-api'
 import { createAdminReliabilityApi } from './reliability/reliability-api'
 import { createAdminRequestLogsApi } from './request-logs/request-log-api'
 import { createRoutesApi } from './routes/routes-api'
+import { adminSettlementRead } from './settlement-read'
 import { createAdminSharedKeysApi } from './shared-keys/shared-key-api'
 import { createAdminToolInvocationsApi } from './tool-invocations/tool-invocation-api'
 import { createAdminToolsApi } from './tools/tools-api'
@@ -37,9 +38,10 @@ export function createCinaTokenAdminApi(request: typeof fetch = fetch) {
 			options,
 			reader?: (response: Response) => Promise<unknown>
 		) {
+			const settled = adminSettlementRead(path, schema, init.method ?? 'GET')
 			return transport.send(
-				path,
-				schema,
+				settled.path,
+				settled.schema,
 				init,
 				{
 					signal: options.signal,

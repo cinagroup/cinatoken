@@ -55,6 +55,7 @@ export type SafeAdminRequestLogDetail = {
 	cache_write_tokens: number;
 	metered_cost: number;
 	charged_cost: number;
+	settled_charged_cost?: number;
 	charged_wallet_cost?: number | null;
 	status: string;
 	created_at: string;
@@ -152,6 +153,8 @@ export function projectAdminRequestLogDetail(
 		status: redactSharedKeyAdminText(row.status, material, 2000),
 		created_at: createdAt(row.created_at),
 	};
+	if (source.settled_charged_cost !== undefined)
+		result.settled_charged_cost = numeric(source.settled_charged_cost);
 	if (source.standard_cost !== undefined)
 		result.standard_cost = numeric(source.standard_cost);
 	if (source.charged_wallet_cost !== undefined)
@@ -200,7 +203,12 @@ export async function getAdminRequestLogDetailService(
 	if (!principal || !hasAdminPermission(principal, "logs.read"))
 		throw new AdminServiceError(403, "Forbidden");
 	const id = adminRequestLogId(rawId);
-	if ([...new URL(url).searchParams.keys()].length !== 0)
+	const params = new URL(url).searchParams;
+	if (
+		[...params.keys()].some((key) => key !== 'charge_basis') ||
+		params.getAll('charge_basis').length > 1 ||
+		(params.has('charge_basis') && params.get('charge_basis') !== 'settled')
+	)
 		throw badRequest("Request log detail does not accept query parameters");
 	const read = repos.requestLogs.getAdminRequestLogById;
 	if (typeof read !== "function")
@@ -208,7 +216,12 @@ export async function getAdminRequestLogDetailService(
 			503,
 			"Exact request log storage is unavailable",
 		);
-	const row = await read.call(repos.requestLogs, id);
+	const chargeBasis = params.has('charge_basis') ? 'settled' : undefined;
+	const row = chargeBasis
+		? await read.call(repos.requestLogs, id, { chargeBasis })
+		: await read.call(repos.requestLogs, id);
 	if (!row) throw notFound("Request log not found");
+	if (chargeBasis && row.settled_charged_cost === undefined)
+		throw new AdminServiceError(503, "Final request charge is unavailable");
 	return projectAdminRequestLogDetail(row, id);
 }

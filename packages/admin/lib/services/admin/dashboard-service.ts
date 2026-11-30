@@ -1,3 +1,4 @@
+import { adminChargeBasisOptions } from './read-charge-basis';
 import { dashboardOverviewWindow } from './dashboard-window';
 import { DASHBOARD_ACTIVITY_LIMIT } from '@/lib/dashboard-constants';
 /**
@@ -112,6 +113,7 @@ function computeCacheHitRate(inputTokens: number, cacheReadTokens: number): numb
 export async function listAdminGlobalRequestLogsService(
 	repos: GatewayRepositories,
 	input: {
+		chargeBasis?: 'settled';
 		page?: number | string;
 		page_size?: number | string;
 		id?: string;
@@ -187,6 +189,7 @@ export async function listAdminGlobalRequestLogsService(
 		);
 	}
 	const result = await repos.requestLogs.getRequestLogs({
+		...adminChargeBasisOptions(input.chargeBasis),
 		page,
 		pageSize,
 		id: input.id?.trim() || undefined,
@@ -315,6 +318,7 @@ function zeroSummaryMetrics(): Omit<RequestLogSummaryRow, 'provider_id'> {
 export async function getRequestLogSummaryService(
 	repos: GatewayRepositories,
 	input: {
+		chargeBasis?: 'settled';
 		group_by?: string;
 		provider_ids?: string;
 		model_id?: string;
@@ -355,6 +359,7 @@ export async function getRequestLogSummaryService(
 	const fetchLimit = (paginated ? pageLimit : REQUEST_LOG_SUMMARY_MAX_GROUPS) + 1;
 
 	const rows = await repos.requestLogs.getRequestLogSummary({
+		...adminChargeBasisOptions(input.chargeBasis),
 		groupBy,
 		startDate: start,
 		endDate: end,
@@ -656,7 +661,7 @@ function analyticsRecentLog(row: RequestLogRow): AdminAnalyticsRecentLog {
  */
 export async function getAdminStatsService(
 	repos: GatewayRepositories,
-	input?: { range?: string; startDate?: string; endDate?: string; preset?: string },
+	input?: { chargeBasis?: 'settled'; range?: string; startDate?: string; endDate?: string; preset?: string },
 ): Promise<AdminStatsOutput> {
 	const { startDate, endDate, granularity } = resolveStatsDateRange({
 		range: input?.range,
@@ -684,22 +689,41 @@ export async function getAdminStatsService(
 		userRows,
 		timeseries,
 	] = await Promise.all([
-		repos.requestLogs.getDashboardOverview(overviewWindow),
+		repos.requestLogs.getDashboardOverview({ ...overviewWindow, ...adminChargeBasisOptions(input?.chargeBasis) }),
 		repos.apiKeys.getApiKeysCount(),
 		repos.users.getUsersCount(),
 		repos.requestLogs.getRequestStatsByRange({
+			...adminChargeBasisOptions(input?.chargeBasis),
 			startDate: dayStart,
 			endDate: dayEndExclusive,
 			endExclusive: true,
 		}),
 		repos.requestLogs.getRecentLogs(DASHBOARD_ACTIVITY_LIMIT),
 		repos.requestLogs.getRecentErrors(DASHBOARD_ACTIVITY_LIMIT),
-		repos.requestLogs.getRequestStatsByRange({ startDate, endDate }),
+		repos.requestLogs.getRequestStatsByRange({
+			...adminChargeBasisOptions(input?.chargeBasis),
+			startDate,
+			endDate,
+		}),
 		repos.requestLogs.getDistinctActiveUsersCount({ startDate, endDate }),
 		repos.requestLogs.getThroughputLastMinute(),
-		repos.analytics.queryModelAnalytics({ start: startDate, end: endDate }),
-		repos.analytics.queryUserAnalytics({ start: startDate, end: endDate }),
-		repos.requestLogs.queryRequestTimeseries({ startDate, endDate, granularity, timeZone: businessTimeZone }),
+		repos.analytics.queryModelAnalytics({
+			...adminChargeBasisOptions(input?.chargeBasis),
+			start: startDate,
+			end: endDate,
+		}),
+		repos.analytics.queryUserAnalytics({
+			...adminChargeBasisOptions(input?.chargeBasis),
+			start: startDate,
+			end: endDate,
+		}),
+		repos.requestLogs.queryRequestTimeseries({
+			...adminChargeBasisOptions(input?.chargeBasis),
+			startDate,
+			endDate,
+			granularity,
+			timeZone: businessTimeZone,
+		}),
 	]);
 
 	const modelDistributionMap = new Map<
@@ -815,6 +839,7 @@ export async function getAdminStatsService(
 export async function getModelAnalyticsService(
 	repos: GatewayRepositories,
 	input: {
+		chargeBasis?: 'settled';
 		start_date?: string;
 		end_date?: string;
 		tag?: string;
@@ -836,6 +861,7 @@ export async function getModelAnalyticsService(
 	const apiKeyIdRaw = input.api_key_id?.trim();
 	const userId = userIdRaw ? await resolveAdminUserId(repos, userIdRaw) : undefined;
 	const rows = await repos.analytics.queryModelAnalytics({
+		...adminChargeBasisOptions(input.chargeBasis),
 		start,
 		end,
 		tag: hasTag ? tagValue : undefined,
@@ -890,6 +916,7 @@ export async function getModelAnalyticsService(
 export async function getProviderAnalyticsService(
 	repos: GatewayRepositories,
 	input: {
+		chargeBasis?: 'settled';
 		start_date?: string;
 		end_date?: string;
 		tag?: string;
@@ -906,6 +933,7 @@ export async function getProviderAnalyticsService(
 	const routeGroupRaw = input.route_group;
 	const hasRouteGroup = routeGroupRaw != null && routeGroupRaw.trim() !== '';
 	const rows = await repos.analytics.queryProviderAnalytics({
+		...adminChargeBasisOptions(input.chargeBasis),
 		start,
 		end,
 		tag: hasTag ? tagValue : undefined,
@@ -958,10 +986,11 @@ export async function getProviderAnalyticsService(
  */
 export async function getUserAnalyticsService(
 	repos: GatewayRepositories,
-	input: { start_date?: string; end_date?: string; email?: string },
+	input: { chargeBasis?: 'settled'; start_date?: string; end_date?: string; email?: string },
 ): Promise<AdminUserAnalyticsRow[]> {
 	const { start, end } = clampAnalyticsRange(input.start_date ?? undefined, input.end_date ?? undefined);
 	const rows = await repos.analytics.queryUserAnalytics({
+		...adminChargeBasisOptions(input.chargeBasis),
 		start,
 		end,
 		email: input.email,
@@ -1001,13 +1030,13 @@ export async function getUserAnalyticsService(
  */
 export async function getKeyAnalyticsService(
 	repos: GatewayRepositories,
-	input: { start_date?: string; end_date?: string; user_id?: string },
+	input: { chargeBasis?: 'settled'; start_date?: string; end_date?: string; user_id?: string },
 ): Promise<AdminKeyAnalyticsRow[]> {
 	const userIdRaw = input.user_id?.trim();
 	if (!userIdRaw) throw badRequest('user_id is required');
 	const userId = await resolveAdminUserId(repos, userIdRaw);
 	const { start, end } = clampAnalyticsRange(input.start_date ?? undefined, input.end_date ?? undefined);
-	const rows = await repos.analytics.queryKeyAnalytics({ start, end, userId });
+	const rows = await repos.analytics.queryKeyAnalytics({ ...adminChargeBasisOptions(input.chargeBasis), start, end, userId });
 	return rows.map((r) => {
 		const reqCount = Number(r.request_count);
 		const successCount = Number(r.success_count);
@@ -1034,12 +1063,20 @@ export async function getKeyAnalyticsService(
  */
 export async function getReliabilityAnalyticsService(
 	repos: GatewayRepositories,
-	input: { start_date?: string; end_date?: string },
+	input: { chargeBasis?: 'settled'; start_date?: string; end_date?: string },
 ): Promise<AdminReliabilityAnalyticsOutput> {
 	const { start, end } = clampAnalyticsRange(input.start_date ?? undefined, input.end_date ?? undefined);
 	const [providers, modelProviders, recentErrors] = await Promise.all([
-		repos.analytics.queryProviderReliability({ start, end }),
-		repos.analytics.queryModelProviderReliability({ start, end }),
+		repos.analytics.queryProviderReliability({
+			...adminChargeBasisOptions(input.chargeBasis),
+			start,
+			end,
+		}),
+		repos.analytics.queryModelProviderReliability({
+			...adminChargeBasisOptions(input.chargeBasis),
+			start,
+			end,
+		}),
 		repos.requestLogs
 			.getRequestLogs({ page: 1, pageSize: 10, status: 'error', startDate: start, endDate: end })
 			.then((result) => result.logs),

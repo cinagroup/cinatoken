@@ -2,6 +2,7 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { CinaTokenApiError } from '../../api'
+import { AdminSettlementHint } from '../settlement-information'
 import { ToolInvocationFilters } from './ToolInvocationFilters'
 import { ToolInvocationTable } from './ToolInvocationTable'
 import {
@@ -53,6 +54,7 @@ export function AdminToolInvocations(props: ToolInvocationsProps) {
 					<p className='text-muted-foreground mt-1 max-w-3xl text-sm'>
 						{t(prefix + 'invocations.subtitle')}
 					</p>
+					<AdminSettlementHint />
 				</div>
 				<div className='flex flex-wrap items-center gap-3 text-sm'>
 					<a

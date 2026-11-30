@@ -5,6 +5,7 @@ import type { AuditLog } from '../audit-logs/audit-log-contracts'
 import { RequestChargeSplit } from '../request-logs/RequestChargeSplit'
 import { requestChargeAmount } from '../request-logs/request-charge-split'
 import type { RequestLog } from '../request-logs/request-log-contracts'
+import { AdminSettlementHint } from '../settlement-information'
 import { userDetailRequestLogsUrl } from './user-detail-domain'
 import {
 	formatUserDetailMoney,
@@ -39,6 +40,7 @@ export function UserDetailRecent(props: RecentProps) {
 						{t(prefix + 'more')}
 					</a>
 				</div>
+				<AdminSettlementHint />
 				<RecentRequests {...props} />
 			</section>
 			<section className='bg-card min-w-0 space-y-3 rounded-xl border p-4 sm:p-6'>

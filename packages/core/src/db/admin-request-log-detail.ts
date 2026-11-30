@@ -4,7 +4,8 @@
  * Required raw RequestLogRow fields are null because this reader omits them;
  * callers must still apply their public response whitelist.
  */
-export function adminRequestLogDetailSql(driver: 'd1' | 'mysql' | 'postgres'): string {
+import { requestChargeSql } from './request-charge-sql';
+export function adminRequestLogDetailSql(driver: 'd1' | 'mysql' | 'postgres', chargeBasis?: 'settled'): string {
 	const timestamp =
 		driver === 'postgres'
 			? `to_char(rl.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`
@@ -24,6 +25,6 @@ export function adminRequestLogDetailSql(driver: 'd1' | 'mysql' | 'postgres'): s
 		NULL AS request_body, NULL AS upstream_request_body, NULL AS route_trace,
 		NULL AS timing_metadata, NULL AS error_message, NULL AS raw_usage, NULL AS pricing_audit,
 		NULL AS provider_key_label, NULL AS provider_key_fingerprint,
-		${timestamp} AS created_at
+		${timestamp} AS created_at${chargeBasis === 'settled' ? `, ${requestChargeSql(chargeBasis, 'rl')} AS settled_charged_cost` : ''}
 		FROM api_key_request_logs rl WHERE rl.id = ${marker} LIMIT 1`;
 }
