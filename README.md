@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="./packages/admin/public/brand/logo.png" alt="cinatoken logo" width="160" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/brand/cinagroup-horizontal-white-832.png" />
+    <img src="./docs/assets/brand/cinagroup-horizontal-832.png" alt="海内集团 CINAGROUP" width="416" />
+  </picture>
 </p>
 
 # cinatoken Gateway
