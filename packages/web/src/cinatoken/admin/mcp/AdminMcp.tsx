@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdminDomainRecoveryDialog } from '../AdminDomainRecoveryDialog'
+import { AdminLink } from '../AdminLink'
 import { AdminListTimezone } from '../users/AdminListTimezone'
 import { McpCatalog } from './McpCatalog'
 import { McpClientTest } from './McpClientTest'
@@ -164,12 +165,12 @@ export function AdminMcp(props: McpAdminProps) {
 					</p>
 				</div>
 				<div className='flex flex-wrap items-center gap-3'>
-					<a
+					<AdminLink
 						href={mcpInvocationHref()}
 						className='text-primary text-sm underline-offset-2 hover:underline'
 					>
 						{t(mcpPrefix + 'invocations')}
-					</a>
+					</AdminLink>
 					<a
 						href='/gateway/mcp'
 						className='text-primary text-sm underline-offset-2 hover:underline'
@@ -191,7 +192,10 @@ export function AdminMcp(props: McpAdminProps) {
 					</Button>
 				</div>
 			</header>
-			<AdminListTimezone display={state.display} />
+			<AdminListTimezone
+				display={state.display}
+				pending={state.displayPending}
+			/>
 			{state.list && !props.search.server && !props.search.invalidTarget && (
 				<McpOverview servers={state.list} />
 			)}

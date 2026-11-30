@@ -1,6 +1,7 @@
 /* Copyright (C) 2023-2026 CinaGroup. SPDX-License-Identifier: AGPL-3.0-or-later */
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui/button'
+import { AdminLink } from '../AdminLink'
 import { ToolsProfile } from './ToolsProfile'
 import type { ToolFamilySummary, ToolOverview } from './tools-contracts'
 import {
@@ -34,12 +35,12 @@ export function ToolsFamilySection(props: {
 				</h2>
 				<div className='flex flex-wrap gap-3'>
 					{props.capabilities.can_invocations && (
-						<a
+						<AdminLink
 							href={toolInvocationsHref(family)}
 							className='text-primary text-sm underline'
 						>
 							{t(toolsPrefix + 'invocations')}
-						</a>
+						</AdminLink>
 					)}
 					<Button
 						type='button'
@@ -154,12 +155,12 @@ export function ToolsFamilySection(props: {
 									</a>
 								)}
 								{props.capabilities.can_playground && (
-									<a
+									<AdminLink
 										href={toolPlaygroundHref(family, provider.provider)}
 										className='text-primary text-sm underline'
 									>
 										{t(toolsPrefix + 'playground')}
-									</a>
+									</AdminLink>
 								)}
 							</div>
 						</article>

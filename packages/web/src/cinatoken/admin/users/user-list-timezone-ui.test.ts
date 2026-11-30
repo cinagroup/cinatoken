@@ -101,6 +101,32 @@ test('timezone labels distinguish verified UTC legacy server fallback and unavai
 	}
 })
 
+test('pending display reads do not claim a timezone failure or show stale settings in four languages', async () => {
+	for (const locale of ['en', 'zh', 'ja', 'ko'] as const) {
+		for (const display of [
+			null,
+			{
+				timezone: 'Asia/Singapore',
+				timezoneSource: 'configured' as const,
+				currency: 'USD' as const,
+				currencySource: 'configured' as const,
+			},
+		]) {
+			const html = await render(
+				locale,
+				createElement(AdminListTimezone, { display, pending: true })
+			)
+			assert.ok(html.includes(adminUsersMessages[locale].displayLoading))
+			assert.equal(
+				html.includes(adminUsersMessages[locale].timezoneUnavailable),
+				false
+			)
+			assert.equal(html.includes('Asia/Singapore'), false)
+			assert.match(html, /aria-busy="true"/)
+		}
+	}
+})
+
 test('business timezone crosses calendar day and follows both sides of New York daylight saving', () => {
 	assert.equal(
 		formatUserDetailTime('2026-10-23T16:00:00.000Z', 'en', 'Asia/Singapore'),

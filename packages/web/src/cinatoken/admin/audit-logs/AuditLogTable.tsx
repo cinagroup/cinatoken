@@ -1,6 +1,7 @@
 /* Copyright (C) 2023-2026 CinaGroup. SPDX-License-Identifier: AGPL-3.0-or-later */
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { AdminLink } from '../AdminLink'
 import { safeLogText } from '../request-logs/request-log-domain'
 import { AuditLogDetailDialog } from './AuditLogDetailDialog'
 import { AuditWalletSummary } from './AuditWalletSummary'
@@ -218,13 +219,13 @@ export function AuditLogTable(props: {
 											<div className='mt-1 font-mono'>
 												{t(prefix + 'labels.user')}{' '}
 												{log.user_id ? (
-													<a
+													<AdminLink
 														href={`/admin/users/${encodeURIComponent(log.user_id)}`}
 														className='text-primary underline-offset-2 hover:underline'
 														title={log.user_id}
 													>
 														{shortAuditId(log.user_id)}
-													</a>
+													</AdminLink>
 												) : (
 													<span title={t(prefix + 'userRemovedTitle')}>—</span>
 												)}

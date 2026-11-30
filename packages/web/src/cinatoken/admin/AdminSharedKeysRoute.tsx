@@ -1,6 +1,7 @@
 /* Copyright (C) 2023-2026 CinaGroup. SPDX-License-Identifier: AGPL-3.0-or-later */
 import { getRouteApi } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import { AdminLink } from './AdminLink'
 import { cinatokenAdminApi } from './api'
 import { useCinaTokenConsole } from './console-context'
 import { AdminSharedKeys } from './shared-keys/AdminSharedKeys'
@@ -21,9 +22,9 @@ export function AdminSharedKeysRoute() {
 				<p role='alert' className='rounded-xl border p-5'>
 					{t('cinatoken.adminSharedKeys.invalidInput')}
 				</p>
-				<a className='text-primary underline' href='/admin/shared-keys'>
+				<AdminLink className='text-primary underline' href='/admin/shared-keys'>
 					{t('cinatoken.adminSharedKeys.clearFilters')}
-				</a>
+				</AdminLink>
 			</main>
 		)
 	return (

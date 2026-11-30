@@ -1,6 +1,7 @@
 /* Copyright (C) 2023-2026 CinaGroup. SPDX-License-Identifier: AGPL-3.0-or-later */
 import { getRouteApi } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import { AdminLink } from './AdminLink'
 import { cinatokenAdminApi } from './api'
 import { useCinaTokenConsole } from './console-context'
 import { AdminGatewayKeys } from './gateway-keys/AdminGatewayKeys'
@@ -23,9 +24,9 @@ export function AdminGatewayKeysRoute() {
 				<p role='alert' className='rounded-xl border p-5'>
 					{t('cinatoken.adminGatewayKeys.invalidInput')}
 				</p>
-				<a className='text-primary underline' href='/admin/keys'>
+				<AdminLink className='text-primary underline' href='/admin/keys'>
 					{t('cinatoken.adminGatewayKeys.clearFilters')}
-				</a>
+				</AdminLink>
 			</main>
 		)
 	return (

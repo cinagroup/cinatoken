@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription } from '../../../components/ui/alert'
 import { Button } from '../../../components/ui/button'
+import { AdminLink } from '../AdminLink'
 import { safeAudioPreviewUrl } from './simulator-native-audio'
 import { simulatorResponseView, snapshotLogsHref } from './simulator-response'
 import { codeBlockClass, panelClass } from './simulator-utils'
@@ -153,7 +154,7 @@ export function SimulatorResponse(props: {
 							))}
 						</div>
 						{props.canReadLogs && (
-							<a
+							<AdminLink
 								href={snapshotLogsHref(response.snapshot)}
 								className='text-primary ml-auto self-center text-xs underline'
 							>
@@ -162,7 +163,7 @@ export function SimulatorResponse(props: {
 										? 'cinatoken.adminSimulator.openToolsInvocations'
 										: 'cinatoken.adminSimulator.openRequestLogs'
 								)}
-							</a>
+							</AdminLink>
 						)}
 					</div>
 					<p role='status' className='text-muted-foreground text-xs'>

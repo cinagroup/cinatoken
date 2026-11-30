@@ -3,6 +3,7 @@ import type { JSX } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { CinaTokenApiError } from '../../api'
+import { AdminLink } from '../AdminLink'
 import { userAccessDenied } from '../users/users-errors'
 import { UserDetailSections } from './UserDetailSections'
 import {
@@ -69,9 +70,12 @@ function UserDetailSession(props: UserDetailManagerProps) {
 		<main className='min-w-0 space-y-5 pb-12'>
 			<header className='flex flex-wrap items-start justify-between gap-3'>
 				<div>
-					<a className='text-primary text-sm underline' href='/admin/users'>
+					<AdminLink
+						className='text-primary text-sm underline'
+						href='/admin/users'
+					>
 						{t(prefix + 'back')}
-					</a>
+					</AdminLink>
 					<h1 className='mt-2 text-2xl font-semibold tracking-tight sm:text-3xl'>
 						{t(prefix + 'title')}
 					</h1>

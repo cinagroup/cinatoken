@@ -2,10 +2,14 @@
 import { useTranslation } from 'react-i18next'
 import type { UserDisplay } from './users-display'
 
-export function AdminListTimezone(props: { display: UserDisplay | null }) {
+export function AdminListTimezone(props: {
+	display: UserDisplay | null
+	pending?: boolean
+}) {
 	const { t } = useTranslation()
 	let key = 'timezoneUnavailable'
-	if (props.display?.timezone) {
+	if (props.pending) key = 'displayLoading'
+	else if (props.display?.timezone) {
 		key = 'timezoneConfigured'
 		if (props.display.timezoneSource === 'legacy') key = 'timezoneLegacy'
 		if (
@@ -15,7 +19,11 @@ export function AdminListTimezone(props: { display: UserDisplay | null }) {
 			key = 'timezoneFallback'
 	}
 	return (
-		<p role='status' className='text-muted-foreground text-sm break-words'>
+		<p
+			role='status'
+			aria-busy={props.pending || undefined}
+			className='text-muted-foreground text-sm break-words'
+		>
 			{t('cinatoken.adminUsers.' + key, {
 				timezone: props.display?.timezone ?? 'UTC',
 			})}

@@ -290,6 +290,7 @@ export function useMcpAdmin(props: McpAdminProps) {
 		list,
 		detail,
 		display,
+		displayPending: props.session.enabled && displayState?.key !== key,
 		currency: display?.currency ?? null,
 		error: error ? (denied ? 'accessDenied' : 'readFailed') : null,
 		message,

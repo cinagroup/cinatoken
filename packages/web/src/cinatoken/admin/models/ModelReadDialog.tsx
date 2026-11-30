@@ -8,6 +8,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '../../../components/ui/dialog'
+import { AdminLink } from '../AdminLink'
 import type { AdminDomainRequestOptions } from '../domain-transport'
 import type { ModelsApi } from '../model-api'
 import type { AdminModel, ParsedPricingProfile } from '../model-contracts'
@@ -278,9 +279,9 @@ export function ModelReadDialog(props: {
 								<p className='text-muted-foreground text-sm'>
 									{t(prefix + 'supplierHint')}
 								</p>
-								<a href='/admin/routes' className='underline'>
+								<AdminLink href='/admin/routes' className='underline'>
 									{t(prefix + 'manageRoutes')}
-								</a>
+								</AdminLink>
 								{[
 									['metadata', row.metadata],
 									['routePolicy', row.route_policy],

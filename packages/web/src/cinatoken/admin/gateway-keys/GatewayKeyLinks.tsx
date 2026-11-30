@@ -1,5 +1,6 @@
 /* Copyright (C) 2023-2026 CinaGroup. SPDX-License-Identifier: AGPL-3.0-or-later */
 import { useTranslation } from 'react-i18next'
+import { AdminLink } from '../AdminLink'
 import type {
 	GatewayKeyRow,
 	GatewayKeysCapabilities,
@@ -34,13 +35,13 @@ export function GatewayKeyLinks(props: {
 			{links
 				.filter((link) => link.visible)
 				.map((link) => (
-					<a
+					<AdminLink
 						key={link.label}
 						href={link.href}
 						className='text-primary underline'
 					>
 						{t(prefix + link.label)}
-					</a>
+					</AdminLink>
 				))}
 		</div>
 	)
