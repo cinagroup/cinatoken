@@ -1,107 +1,62 @@
 /* Copyright (C) 2023-2026 CinaGroup. SPDX-License-Identifier: AGPL-3.0-or-later */
+import { useId } from 'react'
+import { ArrowRight, KeyRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import type { LoginOptions } from './auth-popup-contract'
 import { PublicAuthAccessLink } from './public/auth/PublicAuthAccessLink'
+import { API_ORIGIN } from './public/code-examples'
+import { HomeCatalog } from './public/home/HomeCatalog'
+import { HomeCopyButton } from './public/home/HomeCopyButton'
 import { HomeFooter } from './public/home/HomeFooter'
-import { HomeGatewayDemo } from './public/home/HomeGatewayDemo'
+import { HomeOrbit } from './public/home/HomeOrbit'
 import { HomeProductSections } from './public/home/HomeProductSections'
-import { publicContentHref, publicDocsHref } from './public/home/home-links'
 import { usePublicLocation } from './public/ssr/public-location'
 
-const publicDestinations = [
-	['/models', 'modelsTitle'],
-	['/providers', 'providersTitle'],
-	['/compare', 'compareTitle'],
-	['/rankings', 'rankingsTitle'],
-	['/benchmarks', 'benchmarksTitle'],
-] as const
-const accountAccess: LoginOptions = {
-	intent: 'portal',
-	callbackPath: '/account',
-}
-const consoleAccess: LoginOptions = {
-	intent: 'admin',
-	callbackPath: '/admin',
-}
-
+const baseUrl = API_ORIGIN + '/v1'
 export function HomePage() {
 	const { t } = useTranslation()
 	const { href, locale } = usePublicLocation()
+	const title = useId()
 	return (
-		<div className='mx-auto max-w-6xl pt-6 pb-2 sm:pt-10'>
-			<section className='grid items-start gap-10 pb-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-14 lg:pb-16'>
-				<div className='min-w-0 lg:pt-6'>
-					<h1 className='max-w-xs text-4xl leading-[1.25] font-semibold tracking-tight text-balance sm:max-w-sm sm:text-[2.75rem] [&:lang(ko)]:break-keep'>
-						{t('cinatoken.shell.homeTitle')}
+		<div className='ct-home' lang={locale}>
+			<section aria-labelledby={title} className='ct-hero'>
+				<div className='ct-intro'>
+					<h1 id={title}>
+						{t('cinatoken.home.hero.title')}
+						<br />
+						{t('cinatoken.home.hero.secondLine')}
 					</h1>
-					<p className='text-muted-foreground mt-5 max-w-md text-base leading-7'>
-						{t('cinatoken.shell.homeDescription')}
-					</p>
-					<div className='mt-7 flex flex-wrap gap-3'>
+					<p>{t('cinatoken.home.hero.description')}</p>
+					<div className='ct-actions'>
+						<PublicAuthAccessLink
+							options={{ intent: 'portal', callbackPath: '/account/keys' }}
+							href='/account/keys'
+							className='bg-[#33d8f4] text-[#06090a] hover:bg-[#74e6fa]'
+						>
+							<KeyRound aria-hidden='true' />
+							{t('cinatoken.home.hero.getKey')}
+						</PublicAuthAccessLink>
 						<a
 							href={href('/models')}
-							className='bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:outline-ring rounded-[6px] px-5 py-3 text-sm font-medium'
+							className='hover:bg-muted border border-neutral-500 dark:hover:bg-[#1a1a1a]'
 						>
 							{t('cinatoken.shell.browseModels')}
+							<ArrowRight aria-hidden='true' />
 						</a>
-						<PublicAuthAccessLink
-							options={accountAccess}
-							href='/account'
-							className='hover:bg-muted focus-visible:outline-ring rounded-[6px] border px-5 py-3 text-sm font-medium'
-						>
-							{t('cinatoken.shell.account')}
-						</PublicAuthAccessLink>
 					</div>
-					<div className='text-muted-foreground mt-6 flex flex-wrap gap-6 text-sm'>
-						<PublicAuthAccessLink
-							options={consoleAccess}
-							href='/admin'
-							className='hover:text-foreground focus-visible:outline-ring rounded-sm underline underline-offset-4'
-						>
-							{t('cinatoken.home.hero.console')}
-						</PublicAuthAccessLink>
-						<a
-							href={publicDocsHref(locale)}
-							className='hover:text-foreground focus-visible:outline-ring rounded-sm underline underline-offset-4'
-						>
-							{t('cinatoken.home.hero.docs')}
-						</a>
+					<div className='ct-address'>
+						<span>{t('cinatoken.home.hero.address')}</span>
+						<div className='flex items-center gap-1'>
+							<code className='select-all'>{baseUrl}</code>
+							<HomeCopyButton
+								value={baseUrl}
+								label={t('cinatoken.home.hero.copyAddress')}
+							/>
+						</div>
 					</div>
 				</div>
-				<HomeGatewayDemo />
+				<HomeOrbit />
 			</section>
-			<nav
-				aria-label={t('cinatoken.public.publicNavigation')}
-				className='text-muted-foreground flex flex-wrap items-center gap-x-6 gap-y-4 border-y py-5 text-sm sm:justify-between'
-			>
-				{publicDestinations.map(([path, title]) => (
-					<a
-						key={path}
-						href={href(path)}
-						className='hover:text-foreground focus-visible:outline-ring rounded-sm underline-offset-4 hover:underline'
-					>
-						{t(`cinatoken.public.${title}`)}
-					</a>
-				))}
-				<a
-					href={href('/chat')}
-					className='hover:text-foreground focus-visible:outline-ring rounded-sm underline-offset-4 hover:underline'
-				>
-					{t('cinatoken.chat.title')}
-				</a>
-				<a
-					href={publicContentHref('updates', locale)}
-					className='hover:text-foreground rounded-sm underline-offset-4 hover:underline'
-				>
-					{t('cinatoken.home.nav.updates')}
-				</a>
-				<a
-					href={publicContentHref('reference/catalog/models', locale)}
-					className='hover:text-foreground rounded-sm underline-offset-4 hover:underline'
-				>
-					{t('cinatoken.home.nav.reference')}
-				</a>
-			</nav>
+			<HomeCatalog />
 			<HomeProductSections />
 			<HomeFooter />
 		</div>

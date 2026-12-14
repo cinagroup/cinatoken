@@ -131,6 +131,41 @@ const contains = (
 ) => selected.every((value) => values?.includes(value))
 const timestamp = (value: string | null) =>
 	value && Number.isFinite(Date.parse(value)) ? Date.parse(value) : -Infinity
+
+function matchesMetadata(model: CatalogModel, needle: string): boolean {
+	return (
+		model.vendor.toLowerCase().includes(needle) ||
+		model.tags.some((tag) => tag.toLowerCase().includes(needle)) ||
+		Boolean(model.description?.toLowerCase().includes(needle))
+	)
+}
+
+/** Prefer exact IDs even when earlier entries mention them in their descriptions. */
+export function suggestModels(
+	models: readonly CatalogModel[],
+	query: string
+): CatalogModel[] {
+	const needle = query.trim().toLowerCase()
+	if (!needle) return []
+	const limit = 5
+	const exact: CatalogModel[] = []
+	const direct: CatalogModel[] = []
+	const other: CatalogModel[] = []
+	for (const model of models) {
+		const id = model.id.toLowerCase()
+		const name = modelName(model).toLowerCase()
+		if (id === needle) exact.unshift(model)
+		else if (name === needle) exact.push(model)
+		else if (id.includes(needle) || name.includes(needle)) direct.push(model)
+		else if (
+			direct.length + other.length < limit &&
+			matchesMetadata(model, needle)
+		)
+			other.push(model)
+	}
+	return [...exact, ...direct, ...other].slice(0, limit)
+}
+
 export function filterModels(
 	models: readonly CatalogModel[],
 	search: ModelCatalogSearch
@@ -141,13 +176,9 @@ export function filterModels(
 		.filter(
 			(model) =>
 				(!needle ||
-					[
-						modelName(model),
-						model.id,
-						model.vendor,
-						model.description ?? '',
-						...model.tags,
-					].some((value) => value.toLowerCase().includes(needle))) &&
+					modelName(model).toLowerCase().includes(needle) ||
+					model.id.toLowerCase().includes(needle) ||
+					matchesMetadata(model, needle)) &&
 				(!search.vendors.length ||
 					search.vendors.some(
 						(vendor) => vendorCollator.compare(vendor, model.vendor) === 0

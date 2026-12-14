@@ -19,6 +19,7 @@ import {
 	paginate,
 	priceOverview,
 	sortStats,
+	suggestModels,
 	compareCatalogText,
 	validateBenchmarkSearch,
 } from './catalog-view-model'
@@ -60,6 +61,26 @@ const model: CatalogModel = {
 		latest_verified_at: null,
 	},
 }
+
+test('public search shows exact model IDs before names and incidental matches', () => {
+	const related = Array.from({ length: 8 }, (_, index) => ({
+		...model,
+		id: 'other-' + index,
+		description: 'Compare with author/model',
+	}))
+	const named = { ...model, id: 'different', display_name: model.id }
+	const partial = { ...model, id: 'author/model-mini' }
+	const rows = [...related, partial, named, model]
+	assert.deepEqual(suggestModels(rows, '  AUTHOR/MODEL '), [
+		model,
+		named,
+		partial,
+		related[0],
+		related[1],
+	])
+	assert.deepEqual(suggestModels(rows, '   '), [])
+	assert.deepEqual(suggestModels(rows, 'absent'), [])
+})
 
 test('shared URL state restores legacy CSV and typed arrays without extra selections or invalid numeric windows', () => {
 	const search = validateModelCatalogSearch({

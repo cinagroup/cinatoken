@@ -185,7 +185,7 @@ function seedModels(client: QueryClient) {
 
 for (const locale of PUBLIC_LOCALES) {
 	test(`home ${locale}: initial HTML retains discovery, product sections, demo, private entries and source/notice links`, () => {
-		const html = render(locale, element(HomePage))
+		const html = render(locale, element(HomePage), seedModels)
 		for (const path of [
 			'/models',
 			'/providers',
@@ -195,7 +195,12 @@ for (const locale of PUBLIC_LOCALES) {
 			'/benchmarks',
 		])
 			assert.ok(html.includes(`href="/${locale}${path}"`), path)
-		for (const path of ['/account', '/admin']) {
+		for (const path of [
+			'/account',
+			'/admin',
+			'/account/keys',
+			'/account/activity',
+		]) {
 			assert.ok(html.includes(`href="${path}"`))
 			assert.ok(!html.includes(`href="/${locale}${path}"`))
 		}
@@ -205,8 +210,17 @@ for (const locale of PUBLIC_LOCALES) {
 		}
 		for (const link of [publicDocsHref(locale), PUBLIC_GITHUB_URL])
 			assert.ok(html.includes(`href="${link}"`))
-		assert.equal((html.match(/role="tab"/g) ?? []).length, 4)
-		assert.ok(html.includes(publicHomeMessages[locale].demo.illustration))
+		assert.ok(html.includes(publicHomeMessages[locale].hero.title))
+		assert.ok(html.includes(publicHomeMessages[locale].hero.secondLine))
+		assert.ok(html.includes(publicHomeMessages[locale].catalog.title))
+		assert.ok(html.includes(alpha.display_name!))
+		assert.ok(html.includes('CINATOKEN_API_KEY'))
+		assert.match(html, /https:\/\/api\.cinatoken\.com\/v1\/chat\/completions/)
+		assert.doesNotMatch(html, /your-model|YOUR_API_KEY/)
+		assert.match(
+			html,
+			/src="\/web-assets\/static\/home\/orbit\.[a-f0-9]+\.webp"/
+		)
 		const footers = html.match(/<footer(?:\s[^>]*)?>[\s\S]*?<\/footer>/g) ?? []
 		assert.equal(footers.length, 1)
 		assert.doesNotMatch(

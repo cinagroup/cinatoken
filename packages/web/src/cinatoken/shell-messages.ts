@@ -48,9 +48,6 @@ const en = {
 	signInHelp: 'Sign in with CinaAuth to manage your workspace and API keys.',
 	notFound: 'This page could not be found.',
 	backHome: 'Return home',
-	homeTitle: 'Model access. Everyday management.',
-	homeDescription:
-		'Call models through one API address. Manage keys, balance and usage in your account.',
 	openAccount: 'Open your account',
 	browseModels: 'Browse models',
 	resourcesTitle: 'Connect your resources',
@@ -108,8 +105,6 @@ const zh: typeof en = {
 	signInHelp: '使用 CinaAuth 登录，管理工作区和 API 密钥。',
 	notFound: '没有找到此页面。',
 	backHome: '返回首页',
-	homeTitle: '模型接入，日常管理。',
-	homeDescription: '通过一个 API 地址调用模型，在账户中管理密钥、余额和用量。',
 	openAccount: '进入账户中心',
 	browseModels: '浏览模型',
 	resourcesTitle: '接入你的资源',
@@ -169,9 +164,6 @@ const ja: typeof en = {
 	signInHelp: 'CinaAuth でログインし、ワークスペースと API キーを管理します。',
 	notFound: 'ページが見つかりません。',
 	backHome: 'ホームへ戻る',
-	homeTitle: 'モデル接続と日々の管理。',
-	homeDescription:
-		'一つの API アドレスでモデルを呼び出し、アカウントでキー、残高、利用量を管理します。',
 	openAccount: 'アカウントを開く',
 	browseModels: 'モデルを見る',
 	resourcesTitle: 'リソースを接続',
@@ -233,9 +225,6 @@ const ko: typeof en = {
 	signInHelp: 'CinaAuth로 로그인하여 워크스페이스와 API 키를 관리하세요.',
 	notFound: '페이지를 찾을 수 없습니다.',
 	backHome: '홈으로 돌아가기',
-	homeTitle: '모델 연결과 일상 관리.',
-	homeDescription:
-		'하나의 API 주소로 모델을 호출하고 계정에서 키, 잔액, 사용량을 관리하세요.',
 	openAccount: '계정 열기',
 	browseModels: '모델 살펴보기',
 	resourcesTitle: '리소스 연결',

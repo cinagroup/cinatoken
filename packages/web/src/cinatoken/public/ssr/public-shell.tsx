@@ -3,11 +3,10 @@ import { useEffect } from 'react'
 import { Outlet, useRouterState } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import type { LoginOptions } from '../../auth-popup-contract'
-import { BrandIdentity } from '../../brand-logo'
 import { FrontendLinks } from '../FrontendLinks'
 import { PublicAuthAccessLink } from '../auth/PublicAuthAccessLink'
 import { PublicAuthStatus } from '../auth/PublicAuthStatus'
-import { publicDocsHref } from '../home/home-links'
+import { PublicHeader } from '../home/PublicHeader'
 import { PUBLIC_LOCALES, usePublicLocation } from './public-location'
 
 function PublicThemeControl() {
@@ -16,7 +15,7 @@ function PublicThemeControl() {
 		<label className='text-sm'>
 			<span className='sr-only'>{t('cinatoken.shell.theme')}</span>
 			<select
-				className='bg-background h-8 rounded-[6px] border px-2 text-sm'
+				className='bg-background h-9 rounded-[6px] border px-2 text-sm'
 				data-cinatoken-public-preference='theme'
 				defaultValue='system'
 			>
@@ -52,50 +51,20 @@ export function PublicShell() {
 			),
 	})
 	return (
-		<div className='min-h-svh'>
+		<div className='ct-public min-h-svh'>
 			<a
 				href='#main-content'
 				className='bg-primary text-primary-foreground sr-only rounded-[6px] px-4 py-2 focus:not-sr-only focus:fixed focus:z-50'
 			>
 				{t('cinatoken.shell.skipToContent')}
 			</a>
-			<header className='bg-background/95 border-b'>
-				<div className='mx-auto flex max-w-[1200px] flex-wrap items-center gap-4 px-4 py-4 sm:px-6'>
-					<a
-						href={location.href('/')}
-						className='flex items-center gap-2 font-semibold tracking-tight'
-					>
-						<BrandIdentity />
-					</a>
-					<nav
-						aria-label={t('cinatoken.shell.primaryNavigation')}
-						className='flex items-center gap-4 text-sm'
-					>
-						<a
-							href={location.href('/models')}
-							className='text-muted-foreground hover:text-foreground'
-						>
-							{t('cinatoken.shell.models')}
-						</a>
-						<a
-							href={publicDocsHref(location.locale)}
-							className='text-muted-foreground hover:text-foreground'
-						>
-							{t('cinatoken.home.nav.docs')}
-						</a>
-						<PublicAuthAccessLink
-							options={accountAccess}
-							href='/account'
-							className='text-muted-foreground hover:text-foreground'
-						>
-							{t('cinatoken.shell.account')}
-						</PublicAuthAccessLink>
-					</nav>
-					<div className='ml-auto flex flex-wrap items-center gap-2'>
+			<PublicHeader
+				preferences={
+					<>
 						<label className='text-sm'>
 							<span className='sr-only'>{t('cinatoken.shell.language')}</span>
 							<select
-								className='bg-background h-8 max-w-28 rounded-[6px] border px-2 text-sm'
+								className='bg-background h-9 rounded-[6px] border px-2 text-sm'
 								data-cinatoken-public-preference='locale'
 								defaultValue={location.locale}
 							>
@@ -107,19 +76,35 @@ export function PublicShell() {
 							</select>
 						</label>
 						<PublicThemeControl />
-						<PublicAuthAccessLink
-							options={accountAccess}
-							className='hover:bg-muted focus-visible:outline-ring rounded-[6px] border px-3 py-2 text-sm'
-						>
-							{t('cinatoken.home.nav.signIn')}
+					</>
+				}
+				access={
+					<>
+						<PublicAuthAccessLink options={accountAccess} href='/account'>
+							{t('cinatoken.shell.account')}
 						</PublicAuthAccessLink>
-					</div>
-				</div>
-			</header>
+						<PublicAuthAccessLink
+							options={{ intent: 'admin', callbackPath: '/admin' }}
+							href='/admin'
+						>
+							{t('cinatoken.shell.admin')}
+						</PublicAuthAccessLink>
+					</>
+				}
+				session={
+					<PublicAuthAccessLink options={accountAccess}>
+						{t('cinatoken.home.nav.signIn')}
+					</PublicAuthAccessLink>
+				}
+			/>
 			<PublicAuthStatus />
 			<main
 				id='main-content'
-				className='mx-auto min-h-[70vh] max-w-7xl px-4 py-8 sm:px-6'
+				className={
+					isHome
+						? 'ct-container'
+						: 'mx-auto min-h-[70vh] max-w-7xl px-4 py-8 sm:px-6'
+				}
 			>
 				<Outlet />
 			</main>

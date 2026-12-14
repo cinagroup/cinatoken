@@ -1,4 +1,7 @@
 /* Copyright (C) 2023-2026 CinaGroup. SPDX-License-Identifier: AGPL-3.0-or-later */
+import { catalogMessages } from './catalog-messages'
+import { navigationMessages } from './navigation-messages'
+
 const en = {
 	nav: {
 		label: 'Homepage navigation',
@@ -10,19 +13,22 @@ const en = {
 		reference: 'Configuration reference',
 		signIn: 'Sign in',
 	},
+	header: navigationMessages.en,
+	catalog: catalogMessages.en,
 	hero: {
-		console: 'Console',
-		docs: 'Integration docs',
-	},
-	demo: {
-		tabsLabel: 'API examples',
-		request: 'Request',
-		response: 'Response',
-		illustration: 'API examples. No request is sent.',
-		chat: 'Chat',
-		responses: 'Responses',
-		images: 'Images',
-		tools: 'Tools',
+		title: 'One API.',
+		secondLine: 'Many models.',
+		description:
+			'Keep your OpenAI or Anthropic client. Switch models, manage keys and track usage.',
+		getKey: 'Get API key',
+		address: 'OpenAI base URL',
+		copyAddress: 'Copy base URL',
+		copied: 'Copied',
+		copyFailed: 'Select the text and copy it manually.',
+		play: 'Play animation',
+		pause: 'Pause animation',
+		rotate:
+			'CinaToken 3D logo. Drag or use the arrow keys to rotate. Press Home to reset.',
 	},
 	features: {
 		title: 'Access and management',
@@ -94,19 +100,21 @@ const zh: typeof en = {
 		reference: '配置参考',
 		signIn: '登录',
 	},
+	header: navigationMessages.zh,
+	catalog: catalogMessages.zh,
 	hero: {
-		console: '控制台',
-		docs: '接入文档',
-	},
-	demo: {
-		tabsLabel: 'API 示例',
-		request: '请求',
-		response: '响应',
-		illustration: '接口示例，不会发送请求。',
-		chat: 'Chat',
-		responses: 'Responses',
-		images: 'Images',
-		tools: 'Tools',
+		title: '一个 API，',
+		secondLine: '接入多种模型',
+		description:
+			'沿用现有的 OpenAI 或 Anthropic 客户端，切换模型，管理密钥和用量。',
+		getKey: '获取 API 密钥',
+		address: 'OpenAI 兼容地址',
+		copyAddress: '复制兼容地址',
+		copied: '已复制',
+		copyFailed: '复制失败，请选中文字手动复制。',
+		play: '播放动效',
+		pause: '暂停动效',
+		rotate: 'CinaToken 三维标志，拖动或按方向键旋转，按 Home 键复位。',
 	},
 	features: {
 		title: '接入与管理',
@@ -176,19 +184,22 @@ const ja: typeof en = {
 		reference: '設定リファレンス（英語）',
 		signIn: 'ログイン',
 	},
+	header: navigationMessages.ja,
+	catalog: catalogMessages.ja,
 	hero: {
-		console: 'コンソール',
-		docs: '接続ドキュメント（英語）',
-	},
-	demo: {
-		tabsLabel: 'API の例',
-		request: 'リクエスト',
-		response: 'レスポンス',
-		illustration: 'API の例です。実際のリクエストは送信しません。',
-		chat: 'Chat',
-		responses: 'Responses',
-		images: 'Images',
-		tools: 'Tools',
+		title: 'ひとつの API で',
+		secondLine: '複数のモデルへ',
+		description:
+			'お使いの OpenAI または Anthropic クライアントでモデルを切り替え、キーと使用量を管理できます。',
+		getKey: 'API キーを取得',
+		address: 'OpenAI 互換 URL',
+		copyAddress: 'URL をコピー',
+		copied: 'コピーしました',
+		copyFailed: 'テキストを選択して手動でコピーしてください。',
+		play: 'アニメーションを再生',
+		pause: 'アニメーションを一時停止',
+		rotate:
+			'CinaToken 3D ロゴ。ドラッグまたは矢印キーで回転し、Home キーで元に戻します。',
 	},
 	features: {
 		title: '接続と管理',
@@ -261,19 +272,22 @@ const ko: typeof en = {
 		reference: '설정 참고 (영어)',
 		signIn: '로그인',
 	},
+	header: navigationMessages.ko,
+	catalog: catalogMessages.ko,
 	hero: {
-		console: '콘솔',
-		docs: '연동 문서 (영어)',
-	},
-	demo: {
-		tabsLabel: 'API 예제',
-		request: '요청',
-		response: '응답',
-		illustration: 'API 예제입니다. 실제 요청을 보내지 않습니다.',
-		chat: 'Chat',
-		responses: 'Responses',
-		images: 'Images',
-		tools: 'Tools',
+		title: '하나의 API로',
+		secondLine: '여러 모델 연결',
+		description:
+			'기존 OpenAI 또는 Anthropic 클라이언트에서 모델을 바꾸고 키와 사용량을 관리하세요.',
+		getKey: 'API 키 받기',
+		address: 'OpenAI 호환 주소',
+		copyAddress: '주소 복사',
+		copied: '복사했습니다',
+		copyFailed: '텍스트를 선택해 직접 복사하세요.',
+		play: '애니메이션 재생',
+		pause: '애니메이션 일시 정지',
+		rotate:
+			'CinaToken 3D 로고. 드래그하거나 방향키를 눌러 회전하고 Home 키로 초기화하세요.',
 	},
 	features: {
 		title: '연결 및 관리',

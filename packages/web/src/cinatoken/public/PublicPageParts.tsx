@@ -159,7 +159,10 @@ const translatedValues = new Set([
 	'transcription',
 	'rerank',
 ])
-export function ValuesList(props: { values: readonly string[] | null }) {
+export function ValuesList(props: {
+	values: readonly string[] | null
+	separator?: string
+}) {
 	const { text } = usePublicText()
 	if (!props.values?.length)
 		return <span className='text-muted-foreground'>{text('unknown')}</span>
@@ -171,7 +174,7 @@ export function ValuesList(props: { values: readonly string[] | null }) {
 						? text(value as keyof PublicMessages)
 						: value
 				)
-				.join(', ')}
+				.join(props.separator ?? ', ')}
 		</span>
 	)
 }

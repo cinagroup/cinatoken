@@ -29,6 +29,7 @@ For commercial licensing, please contact support@cinagroup.com
 
 @import './theme.css';
 @import './theme-presets.css';
+@import './public-home.css';
 
 /* Only shipped cinatoken pages and reusable UI contribute utility CSS. */
 @source '../cinatoken';
