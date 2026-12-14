@@ -5,7 +5,9 @@ import { useTheme } from '@/context/theme-provider'
 import { Button } from '@/components/ui/button'
 import { BrandIdentity } from './brand-logo'
 import { FrontendLinks } from './public/FrontendLinks'
+import { PublicHeader } from './public/home/PublicHeader'
 import { publicDocsHref } from './public/home/home-links'
+import { isPublicPagePath } from './public/ssr/public-location'
 import { useCinaTokenSession } from './session-context'
 import { SessionGate } from './session-gate'
 
@@ -60,98 +62,158 @@ function SessionActions() {
 	)
 }
 
-export function ApplicationShell() {
+function Preferences() {
 	const { t, i18n } = useTranslation()
 	const theme = useTheme()
+	return (
+		<>
+			<label className='sr-only' htmlFor='language'>
+				{t('cinatoken.shell.language')}
+			</label>
+			<select
+				id='language'
+				className='bg-background h-8 max-w-28 rounded-lg border px-2 text-sm'
+				value={i18n.resolvedLanguage ?? 'en'}
+				onChange={(event) => void i18n.changeLanguage(event.target.value)}
+			>
+				{languages.map((language) => (
+					<option key={language.value} value={language.value}>
+						{language.label}
+					</option>
+				))}
+			</select>
+			<label className='sr-only' htmlFor='theme'>
+				{t('cinatoken.shell.theme')}
+			</label>
+			<select
+				id='theme'
+				className='bg-background h-8 rounded-lg border px-2 text-sm'
+				value={theme.theme}
+				onChange={(event) =>
+					theme.setTheme(event.target.value as 'light' | 'dark' | 'system')
+				}
+			>
+				<option value='system'>{t('cinatoken.shell.systemTheme')}</option>
+				<option value='light'>{t('cinatoken.shell.lightTheme')}</option>
+				<option value='dark'>{t('cinatoken.shell.darkTheme')}</option>
+			</select>
+		</>
+	)
+}
+function PrivateHeader() {
+	const { t, i18n } = useTranslation()
 	const session = useCinaTokenSession()
 	return (
-		<div className='min-h-svh'>
+		<header className='bg-background/95 border-b'>
+			<div className='mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-4 py-4 sm:px-6'>
+				<a
+					href='/'
+					className='flex items-center gap-2 font-semibold tracking-tight'
+				>
+					<BrandIdentity />
+				</a>
+				<nav
+					aria-label={t('cinatoken.shell.primaryNavigation')}
+					className='flex items-center gap-4 text-sm'
+				>
+					<a
+						href='/models'
+						className='text-muted-foreground hover:text-foreground'
+					>
+						{t('cinatoken.shell.models')}
+					</a>
+					<a
+						href={publicDocsHref(i18n.resolvedLanguage)}
+						className='text-muted-foreground hover:text-foreground'
+					>
+						{t('cinatoken.home.nav.docs')}
+					</a>
+					<Link
+						to='/account'
+						className='text-muted-foreground hover:text-foreground'
+					>
+						{t('cinatoken.shell.account')}
+					</Link>
+					{session.user ? (
+						<a
+							href={
+								session.user.capabilities.includes('admin.console')
+									? '/admin'
+									: '/api/auth/cinaauth/login?intent=admin&callbackURL=%2Fadmin'
+							}
+							className='text-muted-foreground hover:text-foreground'
+						>
+							{t('cinatoken.shell.admin')}
+						</a>
+					) : null}
+				</nav>
+				<div className='ml-auto flex flex-wrap items-center gap-2'>
+					<Preferences />
+					<SessionActions />
+				</div>
+			</div>
+		</header>
+	)
+}
+function BrowserPublicHeader() {
+	const { t } = useTranslation()
+	const session = useCinaTokenSession()
+	return (
+		<PublicHeader
+			preferences={
+				<>
+					<Preferences />
+					{session.user && (
+						<button
+							type='button'
+							disabled={session.isLoggingOut}
+							onClick={() => void session.logout().catch(() => undefined)}
+						>
+							{t(
+								session.isLoggingOut
+									? 'cinatoken.shell.signingOut'
+									: 'cinatoken.shell.signOut'
+							)}
+						</button>
+					)}
+				</>
+			}
+			session={
+				session.user ? (
+					<Link to='/account'>{t('cinatoken.shell.account')}</Link>
+				) : (
+					<button
+						type='button'
+						disabled={session.isLoginPending}
+						onClick={() =>
+							session.login({ intent: 'portal', callbackPath: '/account' })
+						}
+					>
+						{t('cinatoken.home.nav.signIn')}
+					</button>
+				)
+			}
+		/>
+	)
+}
+export function ApplicationShell() {
+	const { t } = useTranslation()
+	const session = useCinaTokenSession()
+	const pathname = useRouterState({
+		select: (state) => state.location.pathname,
+	})
+	const isPublic = isPublicPagePath(pathname)
+	const isHome = pathname === '/'
+
+	return (
+		<div className={isPublic ? 'ct-public min-h-svh' : 'min-h-svh'}>
 			<a
 				href='#main-content'
 				className='bg-primary text-primary-foreground sr-only rounded-md px-4 py-2 focus:not-sr-only focus:fixed focus:z-50'
 			>
 				{t('cinatoken.shell.skipToContent')}
 			</a>
-			<header className='bg-background/95 border-b'>
-				<div className='mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-4 py-4 sm:px-6'>
-					<a
-						href='/'
-						className='flex items-center gap-2 font-semibold tracking-tight'
-					>
-						<BrandIdentity />
-					</a>
-					<nav
-						aria-label={t('cinatoken.shell.primaryNavigation')}
-						className='flex items-center gap-4 text-sm'
-					>
-						<a
-							href='/models'
-							className='text-muted-foreground hover:text-foreground'
-						>
-							{t('cinatoken.shell.models')}
-						</a>
-						<a
-							href={publicDocsHref(i18n.resolvedLanguage)}
-							className='text-muted-foreground hover:text-foreground'
-						>
-							{t('cinatoken.home.nav.docs')}
-						</a>
-						<Link
-							to='/account'
-							className='text-muted-foreground hover:text-foreground'
-						>
-							{t('cinatoken.shell.account')}
-						</Link>
-						{session.user ? (
-							<a
-								href={
-									session.user.capabilities.includes('admin.console')
-										? '/admin'
-										: '/api/auth/cinaauth/login?intent=admin&callbackURL=%2Fadmin'
-								}
-								className='text-muted-foreground hover:text-foreground'
-							>
-								{t('cinatoken.shell.admin')}
-							</a>
-						) : null}
-					</nav>
-					<div className='ml-auto flex flex-wrap items-center gap-2'>
-						<label className='sr-only' htmlFor='language'>
-							{t('cinatoken.shell.language')}
-						</label>
-						<select
-							id='language'
-							className='bg-background h-8 max-w-28 rounded-lg border px-2 text-sm'
-							value={i18n.resolvedLanguage ?? 'en'}
-							onChange={(event) => void i18n.changeLanguage(event.target.value)}
-						>
-							{languages.map((language) => (
-								<option key={language.value} value={language.value}>
-									{language.label}
-								</option>
-							))}
-						</select>
-						<label className='sr-only' htmlFor='theme'>
-							{t('cinatoken.shell.theme')}
-						</label>
-						<select
-							id='theme'
-							className='bg-background h-8 rounded-lg border px-2 text-sm'
-							value={theme.theme}
-							onChange={(event) =>
-								theme.setTheme(
-									event.target.value as 'light' | 'dark' | 'system'
-								)
-							}
-						>
-							<option value='system'>{t('cinatoken.shell.systemTheme')}</option>
-							<option value='light'>{t('cinatoken.shell.lightTheme')}</option>
-							<option value='dark'>{t('cinatoken.shell.darkTheme')}</option>
-						</select>
-						<SessionActions />
-					</div>
-				</div>
-			</header>
+			{isPublic ? <BrowserPublicHeader /> : <PrivateHeader />}
 			{session.isLoginPending || session.error || session.loginError ? (
 				<div className='mx-auto mt-4 flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6'>
 					<p
@@ -187,15 +249,21 @@ export function ApplicationShell() {
 			) : null}
 			<main
 				id='main-content'
-				className='mx-auto min-h-[70vh] max-w-7xl px-4 py-8 sm:px-6'
+				className={
+					isHome
+						? 'ct-container'
+						: 'mx-auto min-h-[70vh] max-w-7xl px-4 py-8 sm:px-6'
+				}
 			>
 				<Outlet />
 			</main>
-			<footer className='text-muted-foreground border-t px-4 py-5 text-center text-xs leading-6'>
-				<span>CinaToken · {t('cinatoken.shell.gateway')}</span>
-				<br />
-				<FrontendLinks />
-			</footer>
+			{!isHome && (
+				<footer className='text-muted-foreground border-t px-4 py-5 text-center text-xs leading-6'>
+					<span>CinaToken · {t('cinatoken.shell.gateway')}</span>
+					<br />
+					<FrontendLinks />
+				</footer>
+			)}
 		</div>
 	)
 }
