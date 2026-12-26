@@ -1,5 +1,6 @@
 import { isCinaAuthPopupRequestId } from "@/lib/cinaauth/popup";
 
+const CALLBACK_PATH_BASE = "https://callback.invalid";
 const TRANSACTION_MAX_AGE_MS = 10 * 60 * 1000;
 const MINIMUM_SECRET_LENGTH = 32;
 export const CINATOKEN_OIDC_TRANSACTION_COOKIE = "__Host-cinatoken_oidc_tx";
@@ -112,8 +113,8 @@ export const sanitizeCinaAuthCallbackPath = (
 ): string => {
 	if (!value?.startsWith("/") || value.startsWith("//")) return fallback;
 	try {
-		const url = new URL(value, "https://cinatoken.com");
-		if (url.origin !== "https://cinatoken.com") return fallback;
+		const url = new URL(value, CALLBACK_PATH_BASE);
+		if (url.origin !== CALLBACK_PATH_BASE) return fallback;
 		return `${url.pathname}${url.search}${url.hash}`;
 	} catch {
 		return fallback;

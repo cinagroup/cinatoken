@@ -1,4 +1,5 @@
 /* Copyright (C) 2023-2026 CinaGroup. SPDX-License-Identifier: AGPL-3.0-or-later */
+import { siteOrigin } from "./site-origin.mjs";
 import { searchBundleDigest } from "./finalize-search.mjs";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -35,7 +36,7 @@ for (const file of pages) {
 	const html = readFileSync(join(dist, file), "utf8");
 	assert.ok(html.includes("CinaToken") && html.includes("<h1"), file);
 	assert.ok(
-		html.includes(`https://cinatoken.com/${file.replace(/index\.html$/, "")}`),
+		html.includes(`${siteOrigin}/${file.replace(/index\.html$/, "")}`),
 		"Canonical URL missing",
 	);
 	assert.doesNotMatch(
@@ -107,6 +108,15 @@ assert.ok(
 		reference.includes("reference/catalog/providers.json"),
 	"Reference feeds missing",
 );
+for (const feed of ["content-sitemap.xml", "updates.xml"]) {
+	const xml = readFileSync(join(dist, feed), "utf8");
+	const links = [
+		...xml.matchAll(/(?:<(?:loc|link|guid[^>]*)>|href=")(https?:[^"<]+)/g),
+	];
+	assert.ok(links.length > 0, feed);
+	for (const [, href] of links)
+		assert.equal(new URL(href).origin, siteOrigin, feed);
+}
 const source = inventoryWebBuildInputs(resolve(root, "../web")).sourceSha256;
 writeFileSync(
 	join(dist, "docs-build.json"),

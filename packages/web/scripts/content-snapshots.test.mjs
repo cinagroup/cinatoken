@@ -96,7 +96,7 @@ test('catalog and update search results link to matching sections while guides k
 			},
 		],
 	}
-	assert.deepEqual(selectSearchResult(hit, 'https://cinatoken.com'), {
+	assert.deepEqual(selectSearchResult(hit, 'https://token.cinaseek.si'), {
 		url: path + hash,
 		title: 'DeepSeek V4 Pro · Model configuration reference',
 		excerpt: 'section excerpt',
@@ -112,7 +112,7 @@ test('catalog and update search results link to matching sections while guides k
 		],
 	}
 	assert.equal(
-		selectSearchResult(update, 'https://cinatoken.com').url,
+		selectSearchResult(update, 'https://token.cinaseek.si').url,
 		update.sub_results[0].url
 	)
 	const guide = {
@@ -123,7 +123,7 @@ test('catalog and update search results link to matching sections while guides k
 		],
 	}
 	assert.equal(
-		selectSearchResult(guide, 'https://cinatoken.com').url,
+		selectSearchResult(guide, 'https://token.cinaseek.si').url,
 		guide.url
 	)
 })
@@ -132,7 +132,7 @@ test('search section links reject foreign origins and business API namespaces', 
 		await import('../../docs-site/src/scripts/search-results.ts')
 	for (const url of ['https://outside.example/en/docs/', '/api/admin/users'])
 		assert.equal(
-			selectSearchResult({ url, meta: {} }, 'https://cinatoken.com'),
+			selectSearchResult({ url, meta: {} }, 'https://token.cinaseek.si'),
 			null
 		)
 	const hit = {
@@ -143,5 +143,8 @@ test('search section links reject foreign origins and business API namespaces', 
 			{ url: '/zh/updates/#not-a-published-entry', title: 'Unknown' },
 		],
 	}
-	assert.equal(selectSearchResult(hit, 'https://cinatoken.com').url, hit.url)
+	assert.equal(
+		selectSearchResult(hit, 'https://token.cinaseek.si').url,
+		hit.url
+	)
 })

@@ -15,7 +15,7 @@ test('reviewed website feeds pass the real Admin loader and provider import proj
   requests.push(url.href);
   return Response.json(url.pathname.endsWith('/providers')?providers:models,{headers:{etag:'"reviewed-snapshot"'}});
  });
- const env={CATALOG_BASE_URL:'https://cinatoken.com/reference'};
+ const env={CATALOG_BASE_URL:'https://token.cinaseek.si/reference'};
  const modelRows=requireCurrentCatalog(await loadModelCatalog(env)),providerRows=requireCurrentCatalog(await loadProviderCatalog(env));
  assert.equal(modelRows.length,206);assert.equal(providerRows.length,69);
  assert.deepEqual(modelRows,models.items);assert.deepEqual(providerRows,providers.items);
@@ -24,5 +24,5 @@ test('reviewed website feeds pass the real Admin loader and provider import proj
  const trusted=JSON.parse(readFileSync(new URL('../provider-import-presets.json',import.meta.url),'utf8'));
  const expected=getProviderCatalog(trusted).listStaticProviderImportCatalogForAdmin();
  assert.deepEqual(projected.map(row=>({id:row.id,protocols:row.protocols,endpoints:row.endpoints})),expected.map(row=>({id:row.id,protocols:row.protocols,endpoints:row.endpoints})));
- assert.deepEqual(requests,['https://cinatoken.com/reference/api/catalog/models','https://cinatoken.com/reference/api/catalog/providers']);
+ assert.deepEqual(requests,['https://token.cinaseek.si/reference/api/catalog/models','https://token.cinaseek.si/reference/api/catalog/providers']);
 });

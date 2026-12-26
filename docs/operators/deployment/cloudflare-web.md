@@ -2,13 +2,15 @@
 
 `cinatoken-web` 提供公开 SSR、账户与管理页面；`cinatoken-admin` 继续提供认证、API、BFF 和旧路由兼容。Web 只有 `ASSETS` 与 `CINATOKEN_ADMIN_SERVICE`，不绑定数据库、Queue 或业务密钥。
 
-生产入口使用已有 Zone Route `cinatoken.com/*`，不是新的 Custom Domain。`api.cinatoken.com/*` 始终由 `cinatoken-proxy` 提供。Admin 的默认 Wrangler 模板不再认领主域名；发布 Admin 时不要设置 `ADMIN_CUSTOM_DOMAIN=cinatoken.com`。
+生产主站通过自定义域名（Custom Domain）`token.cinaseek.si` 绑定到 `cinatoken-web`。保留旧区域路由（Zone Route）`cinatoken.com/*` 和 `cinatoken.com/web-assets/*`，旧页面和登录入口跳转到主站，原有静态资源、API 与登录回调继续就地处理。代理接口 `api.cinatoken.com/*` 仍由 `cinatoken-proxy` 提供。不要让 Admin 认领主站或旧域名。
+
+Web 的 `CINATOKEN_WEB_PUBLIC_ORIGIN`、Admin 的 `CINATOKEN_APP_ORIGIN` 和 CinaAuth 的 `CINAAUTH_CINATOKEN_ORIGIN` 必须一致。Admin 的 `CATALOG_BASE_URL` 指向主站的 `/reference`，CinaAuth 的 `CINATOKEN_IDENTITY_EVENTS_URL` 指向主站的 `/api/integrations/cinaauth/organization-events`。验证授权请求中的 `redirect_uri` 为 `https://token.cinaseek.si/api/auth/cinaauth/callback`。
 
 ## 发布产物
 
 1. 选用对应提交已通过 Web frontend CI 的 `.release/web/<SHA>` 产物。CI 产物只包含该构建的资源；生产换版还必须合入当前线上发布的保留资源。禁止直接发布旧 `dist`，也不要覆盖已冻结的 CI 产物。
 2. 先核对当前 Worker version、源码提交和对应冻结产物，再用新的 release ID 执行下方合成命令。`--current-release` 选定已验证的 CI 构建与对应源码，`--previous` 指向当前线上完整资源链；此模式复用冻结的 browser/Node/Worker 文件，不从工作区重新构建。执行 `--verify <activation-id>`，记录两个输入及输出的 manifest SHA、源码提交、三目标 build contract 与 Worker version。部署配置须指向合成产物，Worker tag 仍记录所选 CI 源码提交。
-3. 生成配置时设置 `CINATOKEN_WEB_PUBLIC_ORIGIN=https://cinatoken.com`、`CINATOKEN_WEB_PROXY_ORIGINS=https://api.cinatoken.com`。29 个 `CINATOKEN_WEB_*_ENABLED` 是页面开关；API 与 OIDC 始终转发原始请求至 Admin。
+3. 生成配置时设置 `CINATOKEN_WEB_PUBLIC_ORIGIN=https://token.cinaseek.si`、`CINATOKEN_WEB_PROXY_ORIGINS=https://api.cinatoken.com`。29 个 `CINATOKEN_WEB_*_ENABLED` 是页面开关；主站的 API 与 OIDC 请求原样转发至 Admin。
 4. 先保持 Web `routes: []`，部署并通过预览/Service Binding 验证。只对临时预览开启 `workers_dev`，正式切流后关闭它。后续正式配置使用 `workers_dev:false`、`preview_urls:false`，不要复用开启预览的临时配置。公开 SSR 必须实际经过 Cloudflare；Node 测试不能证明所有 workerd API 可用。
 5. 验收公开四语 SSR、静态资源与懒加载、账户和管理页面的权限拦截、匿名 API 401、同源认证 URL、移动布局、语言及主题刷新。真实登录、资金和链操作按其专项证据单独记录。
 
@@ -22,7 +24,11 @@ node packages/web/scripts/gen-web-wrangler.mjs --release <new-activation-id>
 
 ## 切流与回滚
 
-脚本只修改固定的生产前端 Route，默认只读；要求目标 Worker 已以指定 version 获得 100% 流量。发现路由归属或目标版本漂移时停止。记录路径必须是新的文件。
+主站通过发布已验证的 `cinatoken-web` 版本切流，回滚时恢复上一个版本。跨域名回滚还要同步恢复 Web、Admin 和 CinaAuth 的域名配置，保持回调与发起登录的主机一致。
+
+### 旧域名路由
+
+下方脚本只修改 `cinatoken.com/*`，不影响 `token.cinaseek.si` 的绑定。脚本默认只读，要求目标 Worker 的指定版本已获得 100% 流量。发现路由归属或目标版本漂移时停止。记录路径必须是新的文件。
 
 ```powershell
 node scripts/deploy/switch-web-route.mjs --to web --expected-version <verified-web-version> --record <new-preflight.json>

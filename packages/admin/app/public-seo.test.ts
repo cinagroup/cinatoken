@@ -12,7 +12,7 @@ import {
 	publicSitemap,
 } from "./public-seo";
 
-const ORIGIN = "https://cinatoken.com";
+const ORIGIN = "https://token.cinaseek.si";
 const model = (vendor: string, slug: string): PublicCatalogModel => ({
 	id: `${vendor}/${slug}`,
 	slug,
@@ -46,9 +46,9 @@ describe("public SEO origin", () => {
 			"https://preview.example"
 		);
 		for (const value of [
-			"http://cinatoken.com",
-			"https://cinatoken.com/",
-			"https://cinatoken.com,https://attacker.example",
+			"http://token.cinaseek.si",
+			"https://token.cinaseek.si/",
+			"https://token.cinaseek.si,https://attacker.example",
 			"https://attacker.example/path",
 			"https://user:pass@attacker.example",
 			"https://attacker.example:444",

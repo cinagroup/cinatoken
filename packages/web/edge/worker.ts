@@ -188,6 +188,33 @@ export async function routeWebRequest(
 	const url = new URL(request.url)
 	const isRead = READ_METHODS.has(request.method)
 
+	// Start sign-in on the host that will receive the host-only transaction
+	// cookie. Never forward an OAuth callback, API payload or asset request.
+	if (
+		isRead &&
+		url.host === 'cinatoken.com' &&
+		env.CINATOKEN_WEB_PUBLIC_ORIGIN === 'https://token.cinaseek.si'
+	) {
+		const { publicHttpRoute } =
+			await import('../src/cinatoken/public-server/http-policy')
+		if (
+			publicHttpRoute(url) ||
+			/^\/(?:account|admin|dashboard|gateway|docs)(?:\/|$)/.test(
+				url.pathname
+			) ||
+			/^\/api\/auth\/cinaauth\/(?:login|register)\/?$/.test(url.pathname)
+		) {
+			return new Response(null, {
+				status: 307,
+				headers: {
+					location: env.CINATOKEN_WEB_PUBLIC_ORIGIN + url.pathname + url.search,
+					'cache-control': 'private, no-store',
+					'referrer-policy': 'no-referrer',
+				},
+			})
+		}
+	}
+
 	// Old bookmarks use the same overview, with their filters preserved. The
 	// backend has the same canonical route when the Web feature is rolled back.
 	if (

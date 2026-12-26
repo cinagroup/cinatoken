@@ -1,7 +1,7 @@
 import type { Metadata, MetadataRoute } from "next";
 import type { PublicCatalogResult } from "@/lib/public-catalog";
 
-const DEFAULT_SITE_ORIGIN = "https://cinatoken.com";
+const DEFAULT_SITE_ORIGIN = "https://token.cinaseek.si";
 const INDEXABLE_PATHS = [
 	"/",
 	"/models",

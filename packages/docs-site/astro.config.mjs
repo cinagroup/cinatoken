@@ -1,9 +1,10 @@
 /* Copyright (C) 2023-2026 CinaGroup. SPDX-License-Identifier: AGPL-3.0-or-later */
+import { siteOrigin } from "./scripts/site-origin.mjs";
 import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
 
 export default defineConfig({
-	site: "https://cinatoken.com",
+	site: siteOrigin,
 	trailingSlash: "always",
 	build: { assets: "docs-assets/static" },
 	integrations: [

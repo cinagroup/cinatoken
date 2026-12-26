@@ -41,7 +41,7 @@ test("an invalid callback returns to the public origin without identity or trans
 				"https://localhost:8789/api/auth/cinaauth/callback?state=invalid",
 				{
 					headers: {
-						host: "cinatoken.com",
+						host: "token.cinaseek.si",
 						"x-forwarded-host": "attacker.example",
 					},
 				}
@@ -49,7 +49,7 @@ test("an invalid callback returns to the public origin without identity or trans
 		);
 		assert.equal(response.status, 302);
 		const location = new URL(response.headers.get("location")!);
-		assert.equal(location.origin, "https://cinatoken.com");
+		assert.equal(location.origin, "https://token.cinaseek.si");
 		assert.equal(location.pathname, "/");
 		assert.equal(
 			location.searchParams.get("auth_error"),

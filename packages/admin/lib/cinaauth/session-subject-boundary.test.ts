@@ -16,7 +16,7 @@ import {
 } from "./transaction";
 
 const issuer = "https://auth.cinaseek.si";
-const origin = "https://cinatoken.com";
+const origin = "https://token.cinaseek.si";
 const secret = "session-width-contract-secret-at-least-32-characters";
 const email = "session-width@example.test";
 const userId = "44f5ee87-1b25-49b2-90ed-2d2760b504ff";
@@ -732,6 +732,6 @@ function assertPopupResult(
 	assert.deepEqual(JSON.parse(serialized), result);
 	assert.match(
 		html,
-		/window\.opener\?\.postMessage\(result, "https:\/\/cinatoken\.com"\)/u
+		/window\.opener\?\.postMessage\(result, "https:\/\/token\.cinaseek\.si"\)/u
 	);
 }
