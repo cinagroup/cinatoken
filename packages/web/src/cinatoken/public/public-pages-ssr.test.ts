@@ -215,7 +215,9 @@ for (const locale of PUBLIC_LOCALES) {
 		assert.ok(html.includes(publicHomeMessages[locale].catalog.title))
 		assert.ok(html.includes(alpha.display_name!))
 		assert.ok(html.includes('CINATOKEN_API_KEY'))
-		assert.match(html, /https:\/\/api\.cinatoken\.com\/v1\/chat\/completions/)
+		const baseUrl = 'https://api.token.cinaseek.si/v1'
+		assert.ok(html.includes(`>${baseUrl}</code>`))
+		assert.ok(html.includes(`${baseUrl}/chat/completions`))
 		assert.doesNotMatch(html, /your-model|YOUR_API_KEY/)
 		assert.match(
 			html,

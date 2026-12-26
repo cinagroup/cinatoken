@@ -30,6 +30,10 @@
 	"workers_dev": false,
 	"routes": [
 		{
+			"pattern": "api.token.cinaseek.si",
+			"custom_domain": true
+		},
+		{
 			"pattern": "api.cinatoken.com/*",
 			"zone_name": "cinatoken.com"
 		}

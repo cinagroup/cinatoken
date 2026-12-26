@@ -7,8 +7,8 @@ description: 使用 OpenAI 兼容的聊天接口。
 
 | 参数 | 值 |
 | --- | --- |
-| 服务地址 | `https://api.cinatoken.com` |
-| OpenAI 兼容客户端的基础地址 | `https://api.cinatoken.com/v1` |
+| 服务地址 | `https://api.token.cinaseek.si` |
+| OpenAI 兼容客户端的基础地址 | `https://api.token.cinaseek.si/v1` |
 | 聊天请求路径 | `/v1/chat/completions` |
 | 认证请求头 | `Authorization: Bearer <网关调用密钥>` |
 | 模型 ID | 从[实时模型目录](/zh/models)复制 |

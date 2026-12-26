@@ -8,7 +8,7 @@ description: 兼容客户端通常需要基础地址、网关调用密钥和模�
 ## 操作步骤
 
 1. 从账户中心创建当前工作区的调用密钥。
-2. 按客户端要求填写 https://api.cinatoken.com/v1；自动追加 /v1 的客户端使用不含该后缀的地址。
+2. 将基础地址（Base URL）设为 `https://api.token.cinaseek.si/v1`。如果客户端自动追加 `/v1`，请填写 `https://api.token.cinaseek.si`。
 3. 复制实时目录中的模型 ID，先发送简短文本，再启用其他能力。
 
 ## 核对范围

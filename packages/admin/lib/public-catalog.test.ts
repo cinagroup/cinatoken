@@ -188,11 +188,11 @@ describe("public catalog boundary", () => {
 		);
 		assert.equal(
 			resolvePublicApiOrigin("https://user:secret@gateway.example"),
-			"https://api.cinatoken.com"
+			"https://api.token.cinaseek.si"
 		);
 		assert.equal(
 			resolvePublicApiOrigin("file:///tmp/catalog.json"),
-			"https://api.cinatoken.com"
+			"https://api.token.cinaseek.si"
 		);
 	});
 });

@@ -24,7 +24,7 @@ description: 完成第一次模型调用。
 ```bash
 export CINATOKEN_MODEL='从模型目录复制的调用 ID'
 # CINATOKEN_API_KEY 由你的环境或密钥管理工具提供。
-curl https://api.cinatoken.com/v1/chat/completions \
+curl https://api.token.cinaseek.si/v1/chat/completions \
   -H "Authorization: Bearer $CINATOKEN_API_KEY" \
   -H 'Content-Type: application/json' \
   -d "{\"model\":\"$CINATOKEN_MODEL\",\"messages\":[{\"role\":\"user\",\"content\":\"Hello\"}]}"

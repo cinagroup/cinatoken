@@ -158,7 +158,7 @@ export default function GatewayDemo() {
 					POST
 				</span>
 				<code className="truncate font-mono text-[11px] text-zinc-400 sm:text-xs">
-					https://api.cinatoken.com{activeDemo.endpoint}
+					https://api.token.cinaseek.si{activeDemo.endpoint}
 				</code>
 			</div>
 

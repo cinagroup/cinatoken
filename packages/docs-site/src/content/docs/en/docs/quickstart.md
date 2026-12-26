@@ -24,7 +24,7 @@ Set `CINATOKEN_API_KEY` and `CINATOKEN_MODEL` locally. Keep keys out of public r
 ```bash
 export CINATOKEN_MODEL='a callable ID from the catalog'
 # Supply CINATOKEN_API_KEY through your environment or secret manager.
-curl https://api.cinatoken.com/v1/chat/completions \
+curl https://api.token.cinaseek.si/v1/chat/completions \
   -H "Authorization: Bearer $CINATOKEN_API_KEY" \
   -H 'Content-Type: application/json' \
   -d "{\"model\":\"$CINATOKEN_MODEL\",\"messages\":[{\"role\":\"user\",\"content\":\"Hello\"}]}"

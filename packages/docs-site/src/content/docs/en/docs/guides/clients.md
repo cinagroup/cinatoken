@@ -8,7 +8,7 @@ Compatible clients generally need a base URL, Gateway API key and callable model
 ## Workflow
 
 1. Create an inference key in the intended workspace.
-2. Use https://api.cinatoken.com/v1 where a client expects a versioned base URL; omit /v1 when the client appends it.
+2. Set the base URL to `https://api.token.cinaseek.si/v1`. If the client appends `/v1` automatically, use `https://api.token.cinaseek.si`.
 3. Copy a live model ID and test short text before enabling other capabilities.
 
 ## What to verify
