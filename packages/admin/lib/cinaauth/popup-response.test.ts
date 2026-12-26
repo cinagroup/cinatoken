@@ -8,7 +8,7 @@ describe("CinaAuth popup completion response", () => {
 	it("returns a non-cacheable, isolated completion document", async () => {
 		const response = createCinaAuthPopupCompletionResponse({
 			requestId,
-			appOrigin: "https://cinatoken.com",
+			appOrigin: "https://token.cinaseek.si",
 			callbackPath: "/account",
 			ok: true,
 		});
@@ -26,13 +26,13 @@ describe("CinaAuth popup completion response", () => {
 		);
 		assert.match(body, /localStorage\.setItem/u);
 		assert.match(body, /window\.close\(\)/u);
-		assert.match(body, /https:\/\/cinatoken\.com/u);
+		assert.match(body, /https:\/\/token\.cinaseek\.si/u);
 	});
 
 	it("escapes inline-script delimiters in serialized values", async () => {
 		const response = createCinaAuthPopupCompletionResponse({
 			requestId,
-			appOrigin: "https://cinatoken.com",
+			appOrigin: "https://token.cinaseek.si",
 			callbackPath: "/account?</script><script>alert(1)</script>",
 			ok: false,
 			error: "oidc_failed",

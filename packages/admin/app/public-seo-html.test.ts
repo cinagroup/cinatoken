@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 const base = process.env.CINATOKEN_SEO_TEST_BASE_URL;
 const canonicalOrigin =
-	process.env.CINATOKEN_SEO_TEST_CANONICAL_ORIGIN ?? "https://cinatoken.com";
+	process.env.CINATOKEN_SEO_TEST_CANONICAL_ORIGIN ?? "https://token.cinaseek.si";
 const knownMissingModelPath = process.env.CINATOKEN_SEO_TEST_MISSING_MODEL_PATH;
 const knownReadyModelPath = process.env.CINATOKEN_SEO_TEST_READY_MODEL_PATH;
 const knownReadyModelName = process.env.CINATOKEN_SEO_TEST_READY_MODEL_NAME;

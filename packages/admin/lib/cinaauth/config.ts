@@ -2,7 +2,7 @@ import { getCloudflareEnv } from "@/lib/cloudflare";
 
 const DEFAULT_ISSUER = "https://auth.cinaseek.si";
 const DEFAULT_ACCOUNT_ORIGIN = "https://accounts.cinaseek.si";
-const DEFAULT_APP_ORIGIN = "https://cinatoken.com";
+const DEFAULT_APP_ORIGIN = "https://token.cinaseek.si";
 const DEFAULT_CLIENT_ID = "cinatoken-admin";
 const DEFAULT_REQUIRED_ROLES = ["super_admin", "security_admin"] as const;
 const MINIMUM_SECRET_LENGTH = 32;

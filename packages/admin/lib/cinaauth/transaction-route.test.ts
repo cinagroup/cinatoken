@@ -44,7 +44,7 @@ describe("CinaAuth concurrent authorization HTTP routes", () => {
 			["portal", "admin"].map((intent) =>
 				startLogin(
 					request(
-						`https://cinatoken.com/api/auth/cinaauth/login?intent=${intent}&presentation=popup&request=${crypto.randomUUID()}`
+						`https://token.cinaseek.si/api/auth/cinaauth/login?intent=${intent}&presentation=popup&request=${crypto.randomUUID()}`
 					)
 				)
 			)
@@ -85,11 +85,11 @@ describe("CinaAuth concurrent authorization HTTP routes", () => {
 			);
 			assert.equal(
 				authorization.searchParams.get("redirect_uri"),
-				"https://cinatoken.com/api/auth/cinaauth/callback"
+				"https://token.cinaseek.si/api/auth/cinaauth/callback"
 			);
 			assert.equal(
 				authorization.searchParams.get("resource"),
-				"https://cinatoken.com"
+				"https://token.cinaseek.si"
 			);
 			assert.equal(responses[index].headers.get("cache-control"), "no-store");
 			assert.equal(
@@ -103,7 +103,7 @@ describe("CinaAuth concurrent authorization HTTP routes", () => {
 		for (let index = 0; index < states.length; index += 1) {
 			const response = await finishLogin(
 				request(
-					`https://cinatoken.com/api/auth/cinaauth/callback?error=access_denied&state=${states[index]}`,
+					`https://token.cinaseek.si/api/auth/cinaauth/callback?error=access_denied&state=${states[index]}`,
 					jar
 				)
 			);
@@ -127,12 +127,12 @@ describe("CinaAuth concurrent authorization HTTP routes", () => {
 	});
 	it("does not clear another tab when the callback state is unknown", async () => {
 		const started = await startLogin(
-			request("https://cinatoken.com/api/auth/cinaauth/login?intent=portal")
+			request("https://token.cinaseek.si/api/auth/cinaauth/login?intent=portal")
 		);
 		const cookie = started.cookies.getAll()[0];
 		const response = await finishLogin(
 			request(
-				`https://cinatoken.com/api/auth/cinaauth/callback?state=${"z".repeat(
+				`https://token.cinaseek.si/api/auth/cinaauth/callback?state=${"z".repeat(
 					43
 				)}&error=access_denied`,
 				`${cookie.name}=${cookie.value}`
@@ -151,7 +151,7 @@ describe("CinaAuth concurrent authorization HTTP routes", () => {
 			["portal", "admin"].map((intent) =>
 				startLogin(
 					request(
-						`https://cinatoken.com/api/auth/cinaauth/login?intent=${intent}&presentation=popup&request=${crypto.randomUUID()}`
+						`https://token.cinaseek.si/api/auth/cinaauth/login?intent=${intent}&presentation=popup&request=${crypto.randomUUID()}`
 					)
 				)
 			)
@@ -167,7 +167,7 @@ describe("CinaAuth concurrent authorization HTTP routes", () => {
 		const paths: string[] = [];
 		const response = await finishLogin(
 			request(
-				`https://cinatoken.com/api/auth/cinaauth/callback?state=${state}&error=access_denied`,
+				`https://token.cinaseek.si/api/auth/cinaauth/callback?state=${state}&error=access_denied`,
 				`${cookies[0].name}=${changed}; ${cookies[1].name}=${cookies[1].value}`,
 				paths
 			)
@@ -197,7 +197,7 @@ describe("CinaAuth concurrent authorization HTTP routes", () => {
 			const requestId = crypto.randomUUID();
 			const started = await startLogin(
 				request(
-					`https://cinatoken.com/api/auth/cinaauth/login?intent=portal&presentation=popup&request=${requestId}`
+					`https://token.cinaseek.si/api/auth/cinaauth/login?intent=portal&presentation=popup&request=${requestId}`
 				)
 			);
 			const cookie = started.cookies.getAll()[0];
@@ -207,7 +207,7 @@ describe("CinaAuth concurrent authorization HTTP routes", () => {
 			const paths: string[] = [];
 			const response = await finishLogin(
 				request(
-					`https://cinatoken.com/api/auth/cinaauth/callback?state=${state}&${callback.parameters}`,
+					`https://token.cinaseek.si/api/auth/cinaauth/callback?state=${state}&${callback.parameters}`,
 					`${cookie.name}=${cookie.value}`,
 					paths
 				)

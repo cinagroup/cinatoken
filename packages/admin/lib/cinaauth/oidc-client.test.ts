@@ -42,10 +42,10 @@ describe("CinaAuth authorization request", () => {
 			{
 				issuer: "https://auth.cinaseek.si",
 				accountOrigin: "https://accounts.cinaseek.si",
-				appOrigin: "https://cinatoken.com",
+				appOrigin: "https://token.cinaseek.si",
 				clientId: "cinatoken-admin",
-				redirectUri: "https://cinatoken.com/api/auth/cinaauth/callback",
-				postLogoutRedirectUri: "https://cinatoken.com/",
+				redirectUri: "https://token.cinaseek.si/api/auth/cinaauth/callback",
+				postLogoutRedirectUri: "https://token.cinaseek.si/",
 				requiredRoles: ["super_admin", "security_admin"],
 			},
 			{
@@ -60,9 +60,9 @@ describe("CinaAuth authorization request", () => {
 		assert.equal(url.searchParams.get("client_id"), "cinatoken-admin");
 		assert.equal(
 			url.searchParams.get("redirect_uri"),
-			"https://cinatoken.com/api/auth/cinaauth/callback"
+			"https://token.cinaseek.si/api/auth/cinaauth/callback"
 		);
-		assert.equal(url.searchParams.get("resource"), "https://cinatoken.com");
+		assert.equal(url.searchParams.get("resource"), "https://token.cinaseek.si");
 		assert.equal(url.searchParams.get("scope"), "openid profile email");
 		assert.equal(url.searchParams.get("state"), "state-value");
 		assert.equal(url.searchParams.get("nonce"), "nonce-value");

@@ -19,7 +19,7 @@ test("accepts an authentic body and rejects body tampering", async () => {
 		TIMESTAMP
 	);
 	const request = new Request(
-		"https://cinatoken.com/api/integrations/cinaauth/organization-events",
+		"https://token.cinaseek.si/api/integrations/cinaauth/organization-events",
 		{
 			headers: {
 				"x-cinaauth-event-timestamp": TIMESTAMP,
@@ -49,7 +49,7 @@ test("rejects stale signatures and caps streaming bodies", async () => {
 		SECRET,
 		TIMESTAMP
 	);
-	const request = new Request("https://cinatoken.com/", {
+	const request = new Request("https://token.cinaseek.si/", {
 		headers: {
 			"x-cinaauth-event-timestamp": TIMESTAMP,
 			"x-cinaauth-signature": signature,
@@ -65,7 +65,7 @@ test("rejects stale signatures and caps streaming bodies", async () => {
 		{ ok: false, reason: "expired" }
 	);
 
-	const oversized = new Request("https://cinatoken.com/", {
+	const oversized = new Request("https://token.cinaseek.si/", {
 		method: "POST",
 		body: new Uint8Array(9),
 		duplex: "half",

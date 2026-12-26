@@ -46,6 +46,57 @@ function fixture(enabled = 'true') {
 	return { env, assets, admin, backendResponse }
 }
 
+test('legacy page and login links move to the configured host before cookies are set', async () => {
+	const { env, assets, admin } = fixture()
+	const origin = 'https://token.cinaseek.si'
+	env.CINATOKEN_WEB_PUBLIC_ORIGIN = origin
+	for (const path of [
+		'/',
+		'/zh/models?search=a%2Fb',
+		'/en/docs/quickstart/',
+		'/account/keys',
+		'/admin',
+		'/dashboard',
+		'/api/auth/cinaauth/login?intent=portal&callbackURL=%2Faccount',
+		'/api/auth/cinaauth/register?callbackURL=https%3A%2F%2Foutside.example',
+	]) {
+		for (const method of ['GET', 'HEAD']) {
+			const response = await routeWebRequest(
+				new Request('https://cinatoken.com' + path, { method }),
+				env
+			)
+			assert.equal(response.status, 307)
+			assert.equal(response.headers.get('location'), origin + path)
+			assert.match(response.headers.get('cache-control')!, /no-store/)
+		}
+	}
+	assert.equal(assets.length + admin.length, 0)
+	const next = await routeWebRequest(new Request(origin + '/account'), env)
+	assert.equal(next.status, 200)
+	assert.equal(assets.length, 1)
+})
+
+test('legacy API, callback, writes and assets stay on their original routes', async () => {
+	const { env, admin, assets } = fixture()
+	const old = 'https://cinatoken.com'
+	env.CINATOKEN_WEB_PUBLIC_ORIGIN = 'https://token.cinaseek.si'
+	for (const request of [
+		new Request(old + '/api/auth/cinaauth/callback?state=secret&code=secret'),
+		new Request(old + '/api/user/me'),
+		new Request(old + '/api/auth/cinaauth/login', { method: 'POST' }),
+		new Request(old + '/account', { method: 'POST' }),
+		new Request(old + '//outside.example'),
+	]) {
+		await routeWebRequest(request, env)
+		assert.equal(admin.at(-1), request)
+	}
+	await routeWebRequest(new Request(old + '/web-assets/app.js'), env)
+	assert.equal(assets.length, 1)
+	env.CINATOKEN_WEB_PUBLIC_ORIGIN = 'https://preview.example'
+	const response = await routeWebRequest(new Request(old + '/account'), env)
+	assert.equal(response.status, 200)
+})
+
 function publicFixture() {
 	const f = fixture()
 	f.env.CINATOKEN_WEB_PUBLIC_ENABLED = 'true'

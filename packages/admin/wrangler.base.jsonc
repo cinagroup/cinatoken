@@ -67,9 +67,9 @@
 	"vars": {
 		"CINAAUTH_ISSUER": "https://auth.cinaseek.si",
 		"CINAAUTH_ACCOUNT_ORIGIN": "https://accounts.cinaseek.si",
-		"CINATOKEN_APP_ORIGIN": "https://cinatoken.com",
+		"CINATOKEN_APP_ORIGIN": "https://token.cinaseek.si",
 		// 先发布并验证 Web 参考接口，再切换生产目录来源；Node 实例仍可用环境变量选择来源。
-		"CATALOG_BASE_URL": "https://cinatoken.com/reference",
+		"CATALOG_BASE_URL": "https://token.cinaseek.si/reference",
 		"CINATOKEN_ADMIN_CONFIG_REQUIRE_REVISION": "false",
 		"CINATOKEN_OIDC_CLIENT_ID": "cinatoken-admin",
 		"CINATOKEN_REQUIRED_ROLES": "super_admin,security_admin",

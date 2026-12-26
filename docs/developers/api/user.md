@@ -438,7 +438,7 @@ data: [DONE]
 
 ### 公开 Web Chat 边界
 
-`https://cinatoken.com/chat` 经同源 `POST /api/public/chat` 调用该接口，并强制使用 SSE。BFF 不记录或持久化用户 API Key，直接透传上游响应流并设置 `Cache-Control: no-store, no-transform`。
+`https://token.cinaseek.si/chat` 经同源 `POST /api/public/chat` 调用该接口，并强制使用 SSE。BFF 不记录或持久化用户 API Key，直接透传上游响应流并设置 `Cache-Control: no-store, no-transform`。
 
 - 公开 Chat 只展示目录中已发布、支持 OpenAI 协议且输出包含 `text` 的模型；只有 `input_modalities` 包含 `image` 的模型可添加图片。
 - 图片会转换为 OpenAI `image_url` Data URL 内容块；只接受 PNG/JPEG/WebP/GIF，单张最多 4 MiB、整段会话最多 4 张且合计最多 8 MiB。BFF 不接受远程图片 URL。

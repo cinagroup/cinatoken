@@ -1,4 +1,5 @@
 /* Copyright (C) 2023-2026 CinaGroup. SPDX-License-Identifier: AGPL-3.0-or-later */
+import { siteOrigin } from "./site-origin.mjs";
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -42,7 +43,7 @@ if (process.argv.includes("--feeds")) {
 		.flatMap((path) =>
 			["en", "zh"].map(
 				(locale) =>
-					`<url><loc>https://cinatoken.com/${locale}${escape(path)}</loc><xhtml:link rel="alternate" hreflang="en" href="https://cinatoken.com/en${escape(path)}"/><xhtml:link rel="alternate" hreflang="zh-CN" href="https://cinatoken.com/zh${escape(path)}"/></url>`,
+					`<url><loc>${siteOrigin}/${locale}${escape(path)}</loc><xhtml:link rel="alternate" hreflang="en" href="${siteOrigin}/en${escape(path)}"/><xhtml:link rel="alternate" hreflang="zh-CN" href="${siteOrigin}/zh${escape(path)}"/></url>`,
 			),
 		)
 		.join("");
@@ -57,12 +58,12 @@ if (process.argv.includes("--feeds")) {
 	const entries = updates
 		.map(
 			(row) =>
-				`<item><title>${escape(row.title.en)}</title><link>https://cinatoken.com${escape(row.href.en)}</link><guid isPermaLink="true">https://cinatoken.com${escape(row.href.en)}</guid><pubDate>${new Date(row.date + "T00:00:00Z").toUTCString()}</pubDate></item>`,
+				`<item><title>${escape(row.title.en)}</title><link>${siteOrigin}${escape(row.href.en)}</link><guid isPermaLink="true">${siteOrigin}${escape(row.href.en)}</guid><pubDate>${new Date(row.date + "T00:00:00Z").toUTCString()}</pubDate></item>`,
 		)
 		.join("");
 	writeFileSync(
 		join(root, "dist/updates.xml"),
-		`<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>CinaToken updates</title><link>https://cinatoken.com/en/updates/</link><description>Updates to the CinaToken hosted platform</description>${entries}</channel></rss>`,
+		`<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>CinaToken updates</title><link>${siteOrigin}/en/updates/</link><description>Updates to the CinaToken hosted platform</description>${entries}</channel></rss>`,
 	);
 }
 console.log(`Verified ${paths.length} bilingual content routes`);

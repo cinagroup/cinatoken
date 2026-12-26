@@ -281,7 +281,7 @@ async function main() {
 			);
 			assert.match(file.sha256, /^[a-f0-9]{64}$/);
 			if (!existsSync(path)) {
-				const response = await fetch("https://cinatoken.com" + urlPath, {
+				const response = await fetch("https://token.cinaseek.si" + urlPath, {
 					redirect: "error",
 					signal: AbortSignal.timeout(90_000),
 				});
