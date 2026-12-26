@@ -45,7 +45,7 @@ test("public chat verifies a well-shaped bearer key before pulling the body", as
 	const originalFetch = globalThis.fetch;
 	globalThis.fetch = async (input) => {
 		authenticationRequests += 1;
-		assert.equal(new Request(input).url, "https://api.cinatoken.com/v1/me");
+		assert.equal(new Request(input).url, "https://api.token.cinaseek.si/v1/me");
 		return new Response('{"error":"unauthorized"}', { status: 401 });
 	};
 	try {

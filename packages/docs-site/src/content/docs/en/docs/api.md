@@ -7,8 +7,8 @@ description: Connect to the OpenAI-compatible chat endpoint.
 
 | Setting | Value |
 | --- | --- |
-| Service origin | `https://api.cinatoken.com` |
-| Base URL for OpenAI-compatible clients | `https://api.cinatoken.com/v1` |
+| Service origin | `https://api.token.cinaseek.si` |
+| Base URL for OpenAI-compatible clients | `https://api.token.cinaseek.si/v1` |
 | Chat request path | `/v1/chat/completions` |
 | Authentication | `Authorization: Bearer <Gateway API key>` |
 | Model ID | Copy from the [live catalog](/en/models) |

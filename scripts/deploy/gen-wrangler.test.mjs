@@ -90,7 +90,11 @@ test('generated Wrangler configs preserve HTTPS values and Workers Routes', () =
 		{ binding: 'CINATOKEN_PROXY_SERVICE', service: 'cinatoken-proxy' },
 	);
 	assert.equal(admin.routes, undefined, 'Admin deployments must not reclaim the independent Web entry');
-	assert.deepEqual(proxy.routes, [{ pattern: 'api.cinatoken.com/*', zone_name: 'cinatoken.com' }]);
+	assert.equal(admin.vars.CINATOKEN_PUBLIC_API_ORIGIN, 'https://api.token.cinaseek.si');
+	assert.deepEqual(proxy.routes, [
+		{ pattern: 'api.token.cinaseek.si', custom_domain: true },
+		{ pattern: 'api.cinatoken.com/*', zone_name: 'cinatoken.com' },
+	]);
 	assert.deepEqual(proxy.triggers, { crons: ['17 * * * *'] });
 	assert.equal(proxy.vars.PROVIDER_ATTEMPT_RETENTION_DAYS, '7');
 	assert.equal(proxy.vars.PROVIDER_ATTEMPT_RETENTION_BATCH_SIZE, '5000');

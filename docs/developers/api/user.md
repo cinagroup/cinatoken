@@ -973,31 +973,31 @@ curl -sS "$GATEWAY_URL/v1/rerank" \
 
 ```bash
 # 默认只发现 text 输出模型
-curl https://api.cinatoken.com/api/v1/models
+curl https://api.token.cinaseek.si/api/v1/models
 
 # 发现具备可调用、可计价 verified audio.speech Route 的 TTS 模型
-curl "https://api.cinatoken.com/api/v1/models?output_modalities=speech"
+curl "https://api.token.cinaseek.si/api/v1/models?output_modalities=speech"
 
 # 发现语音转写模型
-curl "https://api.cinatoken.com/api/v1/models?output_modalities=transcription"
+curl "https://api.token.cinaseek.si/api/v1/models?output_modalities=transcription"
 
 # 按近期可发布 Endpoint 的 p50 吞吐量排序
-curl "https://api.cinatoken.com/api/v1/models?sort=throughput-high-to-low"
+curl "https://api.token.cinaseek.si/api/v1/models?sort=throughput-high-to-low"
 
 # 按最近七个 UTC 日的输入+输出总 Token 排序（top-weekly 为同义值）
-curl "https://api.cinatoken.com/api/v1/models?sort=most-popular"
+curl "https://api.token.cinaseek.si/api/v1/models?sort=most-popular"
 
 # 输入不超过 $1/百万 Token、输出不超过 $3/百万 Token，并按价格从低到高
-curl "https://api.cinatoken.com/api/v1/models?max_price=1&max_output_price=3&sort=pricing-low-to-high"
+curl "https://api.token.cinaseek.si/api/v1/models?max_price=1&max_output_price=3&sort=pricing-low-to-high"
 
 # 只发现显式标记为 GPT 架构、可蒸馏且至少发布 30 天的编程模型
-curl "https://api.cinatoken.com/api/v1/models?category=programming&arch=gpt&distillable=true&min_age_days=30"
+curl "https://api.token.cinaseek.si/api/v1/models?category=programming&arch=gpt&distillable=true&min_age_days=30"
 
 # 统计所有输出模态的已发布模型
-curl "https://api.cinatoken.com/api/v1/models/count?output_modalities=all"
+curl "https://api.token.cinaseek.si/api/v1/models/count?output_modalities=all"
 
 # 精确读取单个已发布模型
-curl "https://api.cinatoken.com/api/v1/model/deepseek/deepseek-chat"
+curl "https://api.token.cinaseek.si/api/v1/model/deepseek/deepseek-chat"
 ```
 
 独立 TTS/ASR 的 `context_length` 在没有 token 上下文事实时按 OpenRouter 合同返回 `0`。旧目录行若仍以 `audio`/`text` 表示 TTS/ASR，但 legacy 计费模式能确定唯一类型，公开边界会只读归一化为 `speech`/`transcription`；不会要求先批量改写生产数据。按字符或按秒端点把单位价格投影到 `pricing.prompt`，并返回 `pricing.completion = "0"`；token meter 则只投影 Endpoint 中经过核验的五维 token 单价。一个公开 Endpoint 聚合多个可调用 Audio operation 时，只有这些 operation 的投影价格完全一致才会发布，否则 fail closed。端点详情中的 CinaToken `audio_capabilities` 扩展只包含当前绑定 Route 实际可调用的 operation，不会暴露未绑定能力、上游 URL、凭据或证据记录。

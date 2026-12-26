@@ -26,7 +26,7 @@ function codeSample(model: PublicCatalogModel): string {
 	let lines: string[];
 	if (model.recommendedProtocol === "anthropic") {
 		lines = [
-			"curl https://api.cinatoken.com/v1/messages \\",
+			"curl https://api.token.cinaseek.si/v1/messages \\",
 			'  -H "x-api-key: $CINATOKEN_API_KEY" \\',
 			'  -H "anthropic-version: 2023-06-01" \\',
 			'  -H "content-type: application/json" \\',
@@ -34,7 +34,7 @@ function codeSample(model: PublicCatalogModel): string {
 		];
 	} else if (model.recommendedProtocol === "gemini") {
 		lines = [
-			`curl "https://api.cinatoken.com/v1beta/models/${encodeURIComponent(
+			`curl "https://api.token.cinaseek.si/v1beta/models/${encodeURIComponent(
 				model.id
 			)}:generateContent" \\`,
 			'  -H "x-goog-api-key: $CINATOKEN_API_KEY" \\',
@@ -43,7 +43,7 @@ function codeSample(model: PublicCatalogModel): string {
 		];
 	} else {
 		lines = [
-			"curl https://api.cinatoken.com/v1/chat/completions \\",
+			"curl https://api.token.cinaseek.si/v1/chat/completions \\",
 			'  -H "Authorization: Bearer $CINATOKEN_API_KEY" \\',
 			'  -H "content-type: application/json" \\',
 			`  -d '{"model":"${model.id}","messages":[{"role":"user","content":"Hello"}]}'`,

@@ -415,7 +415,7 @@ export async function checkPublicCatalogReadiness(
 
 export async function runPublicCatalogReadinessFromEnvironment(): Promise<void> {
 	const summary = await checkPublicCatalogReadiness({
-		baseUrl: process.env.CINATOKEN_PUBLIC_BASE_URL ?? 'https://api.cinatoken.com',
+		baseUrl: process.env.CINATOKEN_PUBLIC_BASE_URL ?? 'https://api.token.cinaseek.si',
 		minimumModels: positiveInteger(process.env.CINATOKEN_MIN_PUBLIC_MODELS, 1, 'CINATOKEN_MIN_PUBLIC_MODELS'),
 		minimumProviders: positiveInteger(process.env.CINATOKEN_MIN_PUBLIC_PROVIDERS, 1, 'CINATOKEN_MIN_PUBLIC_PROVIDERS'),
 		timeoutMs: positiveInteger(process.env.CINATOKEN_READINESS_TIMEOUT_MS, 10_000, 'CINATOKEN_READINESS_TIMEOUT_MS'),

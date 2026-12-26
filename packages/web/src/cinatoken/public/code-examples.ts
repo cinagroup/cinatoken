@@ -1,6 +1,6 @@
 import type { CatalogModel } from './catalog-contracts'
 
-export const API_ORIGIN = 'https://api.cinatoken.com'
+export const API_ORIGIN = 'https://api.token.cinaseek.si'
 
 export function exampleProtocols(model: CatalogModel) {
 	if (

@@ -28,7 +28,7 @@ describe("public gateway transport", () => {
 		assert.equal(response.status, 200);
 		assert.equal(captured.length, 1);
 		const sent = captured[0]!;
-		assert.equal(sent.url, "https://api.cinatoken.com/catalog/models?kind=llm");
+		assert.equal(sent.url, "https://api.token.cinaseek.si/catalog/models?kind=llm");
 		assert.equal(sent.method, "POST");
 		assert.equal(sent.headers.get("authorization"), "Bearer test-secret");
 		assert.equal(await sent.text(), "{}");
@@ -37,7 +37,7 @@ describe("public gateway transport", () => {
 	it("rejects scheme-relative paths and credentials in public origins", async () => {
 		assert.equal(
 			resolvePublicApiOrigin("https://user:secret@gateway.example"),
-			"https://api.cinatoken.com"
+			"https://api.token.cinaseek.si"
 		);
 		await assert.rejects(
 			() => fetchPublicGateway("//attacker.example/catalog"),

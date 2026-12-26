@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- CinaToken 网站、控制台、登录和文档迁至 `https://token.cinaseek.si`。旧页面链接自动跳转，API 调用地址仍为 `https://api.cinatoken.com`。
+- CinaToken 网站、控制台、登录和文档迁至 `https://token.cinaseek.si`。旧页面链接自动跳转。
+
+- CinaToken 的 OpenAI 兼容接口基础地址更新为 `https://api.token.cinaseek.si/v1`。首页、模型示例和接入文档已同步更新，使用旧地址 `https://api.cinatoken.com/v1` 的客户端仍可直接调用。
 
 - CinaToken 首页新增可旋转的钛银品牌标志、公开模型价格和调用费用示例。可按名称或 ID 搜索模型、复制兼容地址和示例命令，并直接前往密钥管理或活动记录。移动端同步调整导航，开启减少动态效果时显示静态标志。
 

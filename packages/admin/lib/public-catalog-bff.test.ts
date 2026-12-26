@@ -685,7 +685,7 @@ test("Cloudflare-compatible manual redirects keep the catalog boundary anonymous
 		const response = await getModels(incoming);
 		assert.equal(captured.length, 1);
 		assert.equal(captured[0]!.redirect, "manual");
-		assert.equal(captured[0]!.url, "https://api.cinatoken.com/catalog/models");
+		assert.equal(captured[0]!.url, "https://api.token.cinaseek.si/catalog/models");
 		assert.deepEqual(
 			[...captured[0]!.headers],
 			[["accept", "application/json"]]

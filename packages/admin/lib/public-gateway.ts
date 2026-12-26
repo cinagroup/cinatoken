@@ -1,6 +1,6 @@
 import { getCloudflareEnv } from "@/lib/cloudflare";
 
-const DEFAULT_PUBLIC_API_ORIGIN = "https://api.cinatoken.com";
+const DEFAULT_PUBLIC_API_ORIGIN = "https://api.token.cinaseek.si";
 
 type NextFetchInit = RequestInit & {
 	next?: { revalidate?: number };

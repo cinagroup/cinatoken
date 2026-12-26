@@ -4,8 +4,8 @@
 
 ## 1. 边界与原则
 
-- `https://cinatoken.com` 承载公开发现、普通用户账户中心与管理员控制台。
-- `https://api.cinatoken.com` 承载公开目录查询和已认证推理 API。
+- `https://token.cinaseek.si` 承载公开发现、普通用户账户中心与管理员控制台。
+- `https://api.token.cinaseek.si` 承载公开目录查询和已认证推理 API。OpenAI 兼容客户端的基础地址为 `https://api.token.cinaseek.si/v1`。
 - 公开页面只显示数据库中的真实模型、协议、路由组和可公开价格；没有数据时显示空状态，不生成示例销量、调用量、延迟或可用率。
 - 普通用户继续由 CinaAuth 登录并使用 `/account/*`；管理员在同一身份体系内额外获得 `/admin/*`，不得建立第二套账户或权限来源。
 - 供应商密钥、用户 API Key 全文、上游地址、内部路由目标、成本价和原始请求正文均不是公开目录字段。

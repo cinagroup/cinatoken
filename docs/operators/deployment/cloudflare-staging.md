@@ -113,7 +113,7 @@
 | 恢复消费者 | `cinatoken-staging-usage-recovery`，当前版本 `b45d752e-361e-45d8-aca7-f24feca4afec` | `scripts/staging/usage-recovery-fencing-worker.ts`；无参命名 RPC、仅 staging D1、30 秒租约/20 次有界轮询；控制行已清理，HTTP 404、无公共触发器；64 MiB 仅实验分配 |
 | 私有模拟上游 | `cinatoken-staging-images-upstream`，版本 `c6939802-a8a9-4f09-9d51-4a772cbce8b2` | 只通过 IMAGE_UPSTREAM service binding；无公网 / 预览 / 路由 / Cron。唯一 PROBE_DB 指向同一 staging D1，只更新本轮已 armed 的探针键，不调用模型或 KMS |
 | 数据库 | 已建 `cinatoken-staging` D1，`6bf5d41e-fe0b-4afa-9f67-ff5cf82e23d1`（APAC） | 不克隆生产数据；准备工具按账户、UUID 和实际数据库名称校验；不要重复创建 |
-| 入口 | `workers_dev=false`、`preview_urls=false`、空 routes；Access 应用保留为 deny-all | 已验证受保护冒烟并关闭入口；后续测试仍须先核验策略，不绑定 `api.cinatoken.com` |
+| 入口 | `workers_dev=false`、`preview_urls=false`、空 routes；Access 应用保留为 deny-all | 已验证受保护冒烟并关闭入口；后续测试仍须先核验策略，不绑定生产域名 `api.token.cinaseek.si` 或 `api.cinatoken.com` |
 | 凭据 | 已注入全新 staging 专用 `SHARED_KEY_ENCRYPTION_SECRET` | 不复制生产密钥，不绑定生产 Secrets Store；真实模型/KMS 测试须另行准备 staging 专用凭据和最小权限身份，不在文档或日志中保存秘密 |
 | 限流 | 独立的 `60002001` / `60002002` / `60002003` namespace | 保持三个限流器的业务规则，不复用生产模板的 `2001` / `2002` / `2003`；发布前还须检查远端实际绑定 |
 | 后台消费者 | 无 Cron、Queues、R2、Chain Worker、Admin service binding | 不是仅设置 Batch API=false；首轮确实不配置这些资源和触发器 |
