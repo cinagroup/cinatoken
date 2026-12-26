@@ -22,6 +22,8 @@ node packages/web/scripts/gen-web-wrangler.mjs --release <new-activation-id>
 
 保留期内的源码归档应继续出现在公开下载目录中，即使两次发布的 hashed JS/CSS 完全相同。归档保留不能伪造资源来源映射或提高来源覆盖率。下一次换版须把本次实际部署的合成 release ID 作为 `--previous`，逐项验证仍在保留期的旧资源 GET/HEAD 与精确摘要；不能只保留本地文件或旧 Worker version。过期归档沿原 `lastCurrentAt` 和 `retentionDays` 淘汰，不因合成操作刷新时间。
 
+预发布从主站读取上一版的保留资源。如果运行器访问主站时收到 HTTP 403，本次预发布会改用同一 Worker 的旧域名资源路径。只允许读取清单中标记为 `retained` 的不可变资源，禁止跟随跳转。文件大小或 SHA-256 摘要不符时立即停止。
+
 ## 切流与回滚
 
 主站通过发布已验证的 `cinatoken-web` 版本切流，回滚时恢复上一个版本。跨域名回滚还要同步恢复 Web、Admin 和 CinaAuth 的域名配置，保持回调与发起登录的主机一致。

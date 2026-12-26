@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+	createRetainedAssetReader,
 	preservedAdminConfig,
 	regenerateSourceIndexes,
 	redactCommandOutput,
@@ -129,6 +130,69 @@ test("retained assets use only canonical public paths", () => {
 		"a#x",
 	])
 		assert.throws(() => retainedAssetPath(path), path);
+});
+
+const retained = {
+	path: "static/js/app.12345678.js",
+	source: "retained",
+	bytes: 5,
+	sha256: createHash("sha256").update("hello").digest("hex"),
+};
+
+test("a 403 switches only this batch of retained assets to the original Worker route", async () => {
+	const calls = [];
+	const request = async (url, options) => {
+		assert.equal(options.redirect, "error");
+		calls.push(url);
+		return calls.length === 1
+			? new Response(null, { status: 403 })
+			: new Response("hello");
+	};
+	const read = createRetainedAssetReader(request);
+	const docs = {
+		...retained,
+		path: "docs-assets/search/" + "a".repeat(64) + "/index.json",
+	};
+	assert.equal((await read(docs)).toString(), "hello");
+	await read(retained);
+	await createRetainedAssetReader(request)(retained);
+	assert.deepEqual(calls, [
+		"https://token.cinaseek.si/" + docs.path,
+		"https://cinatoken.com/" + docs.path,
+		"https://cinatoken.com/web-assets/" + retained.path,
+		"https://token.cinaseek.si/web-assets/" + retained.path,
+	]);
+});
+
+test("release recovery rejects current or mutable files, redirects, missing files and corrupt bytes", async () => {
+	let calls = 0;
+	const read = createRetainedAssetReader(async () => {
+		calls++;
+		return new Response("hello");
+	});
+	await assert.rejects(read({ ...retained, source: "current" }));
+	await assert.rejects(read({ ...retained, path: "index.html" }));
+	await assert.rejects(
+		read({ ...retained, path: "static/../app.12345678.js" }),
+	);
+	assert.equal(calls, 0);
+	for (const status of [302, 404, 500]) {
+		const load = createRetainedAssetReader(async (url) => {
+			calls++;
+			assert.equal(new URL(url).hostname, "token.cinaseek.si");
+			return new Response(null, { status });
+		});
+		await assert.rejects(load(retained), /Retained asset unavailable/);
+	}
+	assert.equal(calls, 3);
+	for (const body of ["wrong", "too long"]) {
+		const load = createRetainedAssetReader(async (url) =>
+			new URL(url).hostname === "token.cinaseek.si"
+				? new Response(null, { status: 403 })
+				: new Response(body),
+		);
+		await assert.rejects(load(retained), assert.AssertionError);
+	}
 });
 
 function stagedFixture() {
