@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, posix, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gunzipSync } from "node:zlib";
+import { isRetainableAsset } from "../../packages/web/scripts/asset-policy.mjs";
 
 export function preservedAdminConfig(settings, runtime, root, account) {
 	assert.equal(
@@ -121,6 +122,38 @@ export function retainedAssetPath(path) {
 	assert.equal(posix.normalize(path), path);
 	assert.ok(!path.split("/").some((part) => part === ".." || part === "."));
 	return path.startsWith("docs-assets/") ? "/" + path : "/web-assets/" + path;
+}
+
+export function createRetainedAssetReader(request = fetch) {
+	const primary = "https://token.cinaseek.si";
+	let origin = primary;
+	return async (file) => {
+		assert.equal(file.source, "retained");
+		assert.ok(isRetainableAsset(file.path));
+		const path = retainedAssetPath(file.path);
+		const read = () =>
+			request(origin + path, {
+				redirect: "error",
+				signal: AbortSignal.timeout(90_000),
+			});
+		let response = await read();
+		// Both public asset routes serve the same Worker. Some CI runners
+		// receive 403 on the new host. Only use the legacy route for this run.
+		if (response.status === 403 && origin === primary) {
+			await response.body?.cancel();
+			origin = "https://cinatoken.com";
+			response = await read();
+		}
+		assert.equal(
+			response.status,
+			200,
+			`Retained asset unavailable: ${file.path}`,
+		);
+		const data = Buffer.from(await response.arrayBuffer());
+		assert.equal(data.length, file.bytes);
+		assert.equal(createHash("sha256").update(data).digest("hex"), file.sha256);
+		return data;
+	};
 }
 
 export function regenerateSourceIndexes(manifest, assets, generators) {
@@ -269,11 +302,11 @@ async function main() {
 		assert.equal(manifest.currentReleaseId, sha);
 		assert.ok(manifest.files.length > 0 && manifest.files.length <= 10_000);
 		const directory = join(root, ".release/web", release);
-		// The CI artifact has already been copied here by the workflow. Restore old
-		// immutable assets only from the existing public production origin.
+		// The CI artifact has already been copied here by the workflow.
+		const readRetainedAsset = createRetainedAssetReader();
 		for (const file of manifest.files) {
-			const urlPath = retainedAssetPath(file.path),
-				path = join(directory, "assets", file.path);
+			retainedAssetPath(file.path);
+			const path = join(directory, "assets", file.path);
 			assert.ok(
 				Number.isSafeInteger(file.bytes) &&
 					file.bytes > 0 &&
@@ -281,21 +314,7 @@ async function main() {
 			);
 			assert.match(file.sha256, /^[a-f0-9]{64}$/);
 			if (!existsSync(path)) {
-				const response = await fetch("https://token.cinaseek.si" + urlPath, {
-					redirect: "error",
-					signal: AbortSignal.timeout(90_000),
-				});
-				assert.equal(
-					response.status,
-					200,
-					`Retained asset unavailable: ${file.path}`,
-				);
-				const data = Buffer.from(await response.arrayBuffer());
-				assert.equal(data.length, file.bytes);
-				assert.equal(
-					createHash("sha256").update(data).digest("hex"),
-					file.sha256,
-				);
+				const data = await readRetainedAsset(file);
 				mkdirSync(dirname(path), { recursive: true });
 				writeFileSync(path, data);
 			}
