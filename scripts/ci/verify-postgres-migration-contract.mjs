@@ -373,6 +373,8 @@ assert.deepEqual(actualTables, [
 	'workspace_budgets',
 	'identity_event_inbox',
 	'api_keys',
+	'application_grants',
+	'application_requests',
 	'management_api_keys',
 	'byok_keys',
 	'batches',

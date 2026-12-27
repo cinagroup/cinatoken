@@ -171,6 +171,14 @@ describe('D1 → Postgres ETL 表注册表', () => {
 		}
 	});
 
+	it('先导入计费密钥和授权，再按创建时间补齐请求去重记录', () => {
+		assert.ok(ETL_TABLE_ORDER.indexOf('api_keys') < ETL_TABLE_ORDER.indexOf('application_grants'));
+		assert.ok(ETL_TABLE_ORDER.indexOf('application_grants') < ETL_TABLE_ORDER.indexOf('application_requests'));
+		const requests = getEtlTableSpec('application_requests');
+		assert.equal(requests.keysetColumn, 'id');
+		assert.equal(requests.sinceColumn, 'created_at');
+	});
+
 	it('日志表使用 keyset 分页，其余表不使用', () => {
 		for (const table of ETL_TABLES) {
 			const spec = table as { kind: string; keysetColumn?: string; sinceColumn?: string };
@@ -193,6 +201,8 @@ describe('D1 → Postgres ETL 表注册表', () => {
 		const expected: Record<string, string> = {
 			users: 'state', // budget_spent、钱包随请求变化
 			api_keys: 'state', // last_used_at 随请求变化
+			application_grants: 'state',
+			application_requests: 'log',
 			oauth_access_tokens: 'state', // 刷新轮换哈希与过期时间，last_used_at 随 MCP 调用变化
 			oauth_clients: 'state', // Proxy 的动态注册与授权会写（含 last_authorized_at）
 			route_pool_sticky_bindings: 'state', // Proxy 每次请求写
