@@ -17,6 +17,7 @@ test('native MySQL Activity retains micro-units across owner-bound settlement re
 	const connection = {
 		host: '127.0.0.1', port, user: 'root',
 		password: process.env.GATEWAY_ACTIVITY_MYSQL_PASSWORD,
+		serverPublicKey: process.env.GATEWAY_ACTIVITY_MYSQL_PUBLIC_KEY,
 		dateStrings: true, timezone: 'Z', multipleStatements: false,
 	};
 	const name = 'activity_settlement_' + randomUUID().replaceAll('-', '');

@@ -70,7 +70,7 @@ export async function readStreamingMultipartBody(
 	let part: MultipartPartMetadata | undefined, file: MultipartFile | undefined;
 	let field: Uint8Array | undefined, fieldSize = 0;
 	let bits = 0, accumulator = 0, base64Ended = false;
-	let base64Text: TextDecoder | undefined, decoded: Uint8Array | undefined;
+	let decoded: Uint8Array | undefined;
 	const append = (bytes: Uint8Array) => {
 		if (file) file.append(bytes);
 		else {
@@ -78,13 +78,13 @@ export async function readStreamingMultipartBody(
 			field.set(bytes, fieldSize); fieldSize += bytes.length;
 		}
 	};
-	const decodeBase64 = (text: string) => {
+	const decodeBase64 = (bytes: Uint8Array) => {
 		decoded ??= new Uint8Array(MULTIPART_FILE_PAGE_BYTES);
 		let size = 0;
-		for (let i = 0; i < text.length && !base64Ended; i++) {
-			// Node's native MIME parser passes UTF-8-decoded text to Buffer's
-			// forgiving base64 decoder, which reads the low byte of UTF-16 units.
-			const byte = text.charCodeAt(i) & 255;
+		for (let i = 0; i < bytes.length && !base64Ended; i++) {
+			// Interpret only ASCII Base64 bytes. Truncating Unicode code units can
+			// turn unrelated characters into alphabet symbols or premature padding.
+			const byte = bytes[i];
 			if (byte === 61) { base64Ended = true; break; }
 			const value = byte >= 65 && byte <= 90 ? byte - 65 : byte >= 97 && byte <= 122 ? byte - 71
 				: byte >= 48 && byte <= 57 ? byte + 4 : byte === 43 || byte === 45 ? 62 : byte === 47 || byte === 95 ? 63 : -1;
@@ -98,7 +98,6 @@ export async function readStreamingMultipartBody(
 	const inspector = createMultipartBodyInspector(request.headers.get('Content-Type') ?? '', limits, {
 		start(metadata) {
 			part = metadata; fieldSize = 0; bits = 0; accumulator = 0; base64Ended = false;
-			base64Text = metadata.base64 ? new TextDecoder('utf-8', { ignoreBOM: true, fatal: false }) : undefined;
 			file = metadata.filename === undefined ? undefined : new MultipartFile(metadata.filename, metadata.type);
 			if (file) files.push(file);
 			else field ??= new Uint8Array(MULTIPART_MAX_FIELD_BYTES);
@@ -107,12 +106,11 @@ export async function readStreamingMultipartBody(
 			if (!part) throw new MultipartBodyError('malformed');
 			if (!part.base64) { append(bytes); return; }
 			for (let offset = 0; offset < bytes.length && !base64Ended; offset += MULTIPART_FILE_PAGE_BYTES) {
-				decodeBase64(base64Text!.decode(bytes.subarray(offset, offset + MULTIPART_FILE_PAGE_BYTES), { stream: true }));
+				decodeBase64(bytes.subarray(offset, offset + MULTIPART_FILE_PAGE_BYTES));
 			}
 		},
 		end() {
 			if (!part) throw new MultipartBodyError('malformed');
-			if (base64Text && !base64Ended) decodeBase64(base64Text.decode());
 			file?.seal();
 			const value: MultipartValue = file ?? new TextDecoder('utf-8', { ignoreBOM: !part.stripBom, fatal: false }).decode(field?.subarray(0, fieldSize));
 			const previous = body[part.name];
@@ -136,7 +134,7 @@ export async function readStreamingMultipartBody(
 		for (const entry of files) entry.dispose();
 		throw error;
 	} finally {
-		upload?.dispose(); reader?.releaseLock(); inspector.dispose(); field = undefined; decoded = undefined; base64Text = undefined;
+		upload?.dispose(); reader?.releaseLock(); inspector.dispose(); field = undefined; decoded = undefined;
 		if (!deadline) owner.dispose();
 	}
 }

@@ -97,10 +97,23 @@
 	},
 	"overrides": {
 		"@opennextjs/cloudflare": {
-			"glob": "^14.0.2"
+			"glob": "^14.0.9"
 		},
 		"@node-minify/core": {
-			"glob": "^14.0.2"
+			"glob": "^14.0.9"
+		},
+		"@node-minify/terser": {
+			"terser": "^5.51.4"
+		},
+		"miniflare": {
+			"ws": "^8.23.4"
+		},
+		"viem": {
+			"ws": "^8.23.4"
+		},
+		"svgo": {
+			"css-select": "^7.0.0",
+			"css-what": "^8.1.0"
 		},
 		"minimist": "1.2.8"
 	}

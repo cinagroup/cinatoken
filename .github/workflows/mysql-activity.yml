@@ -53,4 +53,9 @@ jobs:
           GATEWAY_ACTIVITY_MYSQL_TEST: owned-ci-service
           GATEWAY_ACTIVITY_MYSQL_PORT: ${{ job.services.mysql.ports[3306] }}
           GATEWAY_ACTIVITY_MYSQL_PASSWORD: cinatoken-test-only
-        run: node --import tsx --test --test-concurrency=1 packages/core/src/db/request-charge.mysql-native.test.mjs
+          MYSQL_SERVICE_ID: ${{ job.services.mysql.id }}
+        run: |
+          # Pin the CI service's key via Docker, independently of the TCP connection.
+          GATEWAY_ACTIVITY_MYSQL_PUBLIC_KEY="$(docker exec "$MYSQL_SERVICE_ID" cat /var/lib/mysql/public_key.pem)"
+          export GATEWAY_ACTIVITY_MYSQL_PUBLIC_KEY
+          node --import tsx --test --test-concurrency=1 packages/core/src/db/request-charge.mysql-native.test.mjs
