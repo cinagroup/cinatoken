@@ -8,6 +8,7 @@ on:
       - 'packages/admin/**'
       - 'packages/tool-engines/**'
       - 'scripts/deploy/**'
+      - 'scripts/ci/cinaseek-staging/**'
       - 'scripts/db/cutover/**'
       - 'scripts/db/lib/**'
       - 'scripts/ci/verify-d1-portal-ledger.mjs'
@@ -27,6 +28,7 @@ on:
       - 'packages/admin/**'
       - 'packages/tool-engines/**'
       - 'scripts/deploy/**'
+      - 'scripts/ci/cinaseek-staging/**'
       - 'scripts/db/cutover/**'
       - 'scripts/db/lib/**'
       - 'scripts/ci/verify-d1-portal-ledger.mjs'
@@ -60,6 +62,10 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run build:node-index -w @octafuse/core
       - run: npx tsc -p tsconfig.json --noEmit --pretty false
+      # The two staging entry points need their respective Workers types and package aliases.
+      - run: npx tsc -p scripts/ci/cinaseek-staging/tsconfig.admin.json --noEmit --pretty false
+      - run: npx tsc -p scripts/ci/cinaseek-staging/tsconfig.proxy.json --noEmit --pretty false
+      - run: node --test scripts/ci/cinaseek-staging/isolation.test.mjs
       - run: npx tsx --test scripts/db/lib/config-cutover-reconcile.test.ts scripts/db/cutover/preflight-d1-source.test.ts
       - run: npm run test:d1-portal-ledger
       - run: npm run test:mysql-migration

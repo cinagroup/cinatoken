@@ -6,5 +6,10 @@
 		"declarationMap": false
 	},
 	"include": ["scripts/**/*.ts"],
-	"exclude": ["node_modules", "packages"]
+	"exclude": [
+		"node_modules",
+		"packages",
+		"scripts/ci/cinaseek-staging/admin.ts",
+		"scripts/ci/cinaseek-staging/proxy.ts"
+	]
 }
