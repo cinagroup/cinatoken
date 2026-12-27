@@ -76,6 +76,27 @@ test('administrative key creation keeps the backward-compatible admin default', 
 	assert.equal(values[12], 'console:admin');
 });
 
+for (const driver of ['postgres', 'mysql'] as const) {
+	test(driver + ' audited key creation retains spend controls, including a zero limit', async () => {
+		const inserts: Record<string, unknown>[] = [];
+		const tx = { insert: () => ({ values: (row: Record<string, unknown>) => inserts.push(row) }) };
+		const drizzle = { transaction: (write: (t: typeof tx) => Promise<void>) => write(tx) };
+		const { repos } = repositories();
+		await createKey({ ...repos, client: { driver, drizzle } as unknown as GatewayRepositories['client'] }, {
+			user_id: 'user-1',
+			workspace_id: 'personal:user-1',
+			limit_micros: 0,
+			limit_reset: 'monthly',
+			include_byok_in_limit: true,
+		});
+		assert.equal(inserts.length, 2);
+		assert.equal(inserts[0]?.limitMicros, 0);
+		assert.equal(inserts[0]?.limitReset, 'monthly');
+		assert.equal(inserts[0]?.includeByokInLimit, driver === 'mysql' ? 1 : true);
+		assert.equal(inserts[0]?.limitEpoch, 0);
+	});
+}
+
 test('Gateway key creation stores only a canonical future expiry', async () => {
 	const fixture = repositories();
 	await createKey(fixture.repos, {

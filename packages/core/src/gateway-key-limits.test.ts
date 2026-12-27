@@ -66,3 +66,15 @@ test('lifetime limits start at key creation', () => {
 		end: '9999-12-31T23:59:59.999Z',
 	});
 });
+
+test('lifetime limits preserve the creation instant for PostgreSQL time zone offsets', () => {
+	for (const createdAt of [
+		'2026-08-01 12:00:00.216+00',
+		'2026-08-01 05:00:00.216-07',
+		'2026-08-01 17:30:00.216+05:30',
+		'2026-08-01T12:00:00.216Z',
+	]) {
+		assert.equal(gatewayKeyLimitPeriodBounds(null, new Date(), createdAt).start, '2026-08-01T12:00:00.216Z');
+	}
+	assert.throws(() => gatewayKeyLimitPeriodBounds(null, new Date(), 'not-a-date'), /timestamp is invalid/);
+});

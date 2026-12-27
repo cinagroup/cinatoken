@@ -656,6 +656,15 @@ export async function getAccessibleWorkspaceForSubject(
 ): Promise<WorkspaceAccessProjection | null> {
 	if (!input.workspaceId || input.workspaceId.length > 600) return null;
 	await ensureDefaultWorkspacesForSubject(client, input);
+	return findExistingWorkspaceForSubject(client, input);
+}
+
+/** Revalidate a delegated workspace without provisioning defaults or changing preferences. */
+export async function findExistingWorkspaceForSubject(
+	client: GatewayDatabaseClient,
+	input: { userId: string; subject: string; workspaceId: string },
+): Promise<WorkspaceAccessProjection | null> {
+	if (!input.workspaceId || input.workspaceId.length > 600) return null;
 	const rows = client.driver === 'd1'
 		? await queryD1(client, input)
 		: client.driver === 'postgres'

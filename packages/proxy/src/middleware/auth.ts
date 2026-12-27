@@ -6,6 +6,7 @@ import { isOAuthAccessTokenValue } from '@octafuse/core';
  */
 import { createMiddleware } from 'hono/factory';
 import type { Context } from 'hono';
+import { authenticateApplication } from '../services/application-auth';
 import { authenticateApiKey } from '../services/api-key-auth';
 import type { Env } from '../app';
 import { GatewayErrorCode } from '../services/gateway-error-codes';
@@ -179,7 +180,10 @@ export const requireApiKey = createMiddleware<Env>(async (c, next) => {
 	const repos = c.get('repositories');
  if(isOAuthAccessTokenValue(key)) return gatewayErrorJson(c,{status:403,code:GatewayErrorCode.scopeDenied,message:'OAuth access tokens can only access MCP endpoints'});
 
-	const authResult = await authenticateApiKey(repos, key, c.get('textRequestLifecycle')?.deadline);
+	const application = key.startsWith('csk1.');
+	const delegated = application ? await authenticateApplication(c, key) : null;
+	const authResult = application ? delegated?.auth : await authenticateApiKey(repos, key, c.get('textRequestLifecycle')?.deadline);
+	assertTextRequestActive(c);
 	if (!authResult) {
 		// Never log any substring of a credential. Even a prefix/suffix preview is
 		// reusable correlation material and can expose short or structured keys.
@@ -301,7 +305,7 @@ export const requireApiKey = createMiddleware<Env>(async (c, next) => {
 		});
 	}
 
-	const lookupHash = await waitForTextRequestRead(c, hashLookupKey, key);
+	const lookupHash = delegated?.lookupHash ?? await waitForTextRequestRead(c, hashLookupKey, key);
 	assertTextRequestActive(c);
 	const apiKeyHash = lookupHash.startsWith('sha256:') ? lookupHash.slice('sha256:'.length) : lookupHash;
 	c.set('apiKey', {

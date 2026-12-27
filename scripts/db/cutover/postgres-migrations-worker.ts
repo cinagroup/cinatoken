@@ -95,6 +95,7 @@ import migration0091 from '../../../packages/core/migrations-postgres/0091_oauth
 import migration0092 from '../../../packages/core/migrations-postgres/0092_oauth_client_credentials.sql';
 import migration0093 from '../../../packages/core/migrations-postgres/0093_provider_custom_params.sql';
 import migration0094 from '../../../packages/core/migrations-postgres/0094_tools_deepseek_audit.sql';
+import migration0095 from '../../../packages/core/migrations-postgres/0095_application_grants.sql';
 import migration0085 from '../../../packages/core/migrations-postgres/0085_mcp_servers.sql';
 
 interface MigrationEnv {
@@ -198,6 +199,7 @@ const MIGRATIONS = [
 	['0092_oauth_client_credentials.sql', migration0092],
 	['0093_provider_custom_params.sql', migration0093],
 	['0094_tools_deepseek_audit.sql', migration0094],
+	['0095_application_grants.sql', migration0095],
 ] as const;
 
 export default {

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useTheme } from '@/context/theme-provider'
 import { Button } from '@/components/ui/button'
 import { BrandIdentity } from './brand-logo'
+import { portalCallbackPath } from './portal-callback'
 import { FrontendLinks } from './public/FrontendLinks'
 import { PublicHeader } from './public/home/PublicHeader'
 import { publicDocsHref } from './public/home/home-links'
@@ -53,7 +54,9 @@ function SessionActions() {
 			onClick={() =>
 				session.login({
 					intent: isConsole ? 'admin' : 'portal',
-					callbackPath: isConsole ? returnPath : '/account',
+					callbackPath: isConsole
+						? returnPath
+						: portalCallbackPath(window.location, '/account'),
 				})
 			}
 		>

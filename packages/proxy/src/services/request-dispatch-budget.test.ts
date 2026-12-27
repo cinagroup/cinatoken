@@ -121,6 +121,30 @@ it('does not charge a dispatch permit when financial admission is denied', async
 	assert.deepEqual(result.dispatchBudget, { limit: 3, permitsConsumed: 0, auxiliaryAuth: { limit: 3, exchangesStarted: 0 } });
 });
 
+it('confirms cleanup of the untouched chat upload on a pre-fetch budget denial', async (t) => {
+	const send = t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 500 }));
+	const denied = async () => {
+		throw new RequestBudgetAdmissionError({ code: GatewayErrorCode.budgetExceeded, message: 'Budget exceeded' });
+	};
+	const options = {
+		affinityKey: '', tierKeyPrefix: '', strategy: 'weight_priority' as const,
+		beforeUpstreamDispatch: denied,
+	};
+	const result = await proxyChatCompletions(repos, routes(1), { messages: [], stream: true }, undefined, options);
+	assert.equal(result.response.status, 402);
+	assert.equal(result.meta?.admissionDeniedPreDispatch, true);
+	assert.equal(send.mock.callCount(), 0);
+	assert.equal(await result.resourceCompletion, 'confirmed');
+
+	// A budget error alone is not a cleanup receipt for an arbitrary driver.
+	const unknown = await failoverDispatch(repos, routes(1), 'openai', async (_, _signal, _timing, _attempt, admit) => {
+		await admit?.();
+		throw new Error('Expected admission to fail');
+	}, undefined, { ...options, delegateBeforeUpstreamDispatchToDriver: true });
+	assert.equal(unknown.response.status, 402);
+	assert.equal(await unknown.resourceCompletion, 'unconfirmed');
+});
+
 it('stops an exhausted outer model budget before credential reads or paid admission', async () => {
 	const dispatchBudget = createRequestDispatchBudget(1);
 	dispatchBudget.consume();

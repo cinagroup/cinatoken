@@ -21,6 +21,7 @@ import { extractUpstreamRequestId, normalizeUpstreamId } from './upstream-reques
 import type { RequestTimingAttempt, RequestTimingCollector } from '../request-timing';
 import { BoundedSseEventFramer, parseSseEventData, rewriteSseEventData, terminateSseEvent } from './sse-data-line';
 import { markUpstreamOutcomeUnknown, type ProxyDispatchMeta } from '../failover-dispatch';
+import { RequestBudgetAdmissionError } from '../request-budget-admission';
 import { ensureOpenAiStreamIncludesUsage } from './openai-stream-usage-request';
 import { assertTextUpstreamHttpUrl } from './text-upstream-url';
 import { ambiguousDispatchedStatusMeta } from './ambiguous-upstream-status';
@@ -894,7 +895,16 @@ export async function dispatchOpenAiRoute(
 				outboundBodyBytes: upload.contentLength,
 				outboundBodyCanonicalSha256,
 			});
-			await beforeFetch(prepared);
+			try {
+				await beforeFetch(prepared);
+			} catch (error) {
+				// No fetch or response owner exists yet. withOwnedJsonUpload stops
+				// the encoder in its finally block, even when admission throws.
+				if (error instanceof RequestBudgetAdmissionError) {
+					throw new RequestBudgetAdmissionError(error, upload.resourceCompletion);
+				}
+				throw error;
+			}
 		}
 		if (requestSignal?.aborted) return cancelledBeforeDispatch();
 		let response: Response;

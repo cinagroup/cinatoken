@@ -22,6 +22,7 @@ import type { PortalMe, WorkspaceContext } from '../contracts'
 import { useCinaTokenSession } from '../session-context'
 import { AccountContributionSummary } from './AccountContributionSummary'
 import { AccountLoading } from './AccountLoading'
+import { ConnectedApplications } from './ConnectedApplications'
 import { isUserMismatch, requiresSessionRevalidation } from './account-access'
 import { keyStatus } from './key-display'
 import { useAccountClock } from './use-account-clock'
@@ -58,6 +59,11 @@ function ScopedOverview(props: ScopedOverviewProps) {
 					{t('cinatoken.account.overview.description')}
 				</p>
 			</header>
+			<ConnectedApplications
+				user={props.user}
+				workspace={workspace}
+				scopeVersion={props.scopeVersion}
+			/>
 			<AccountContributionSummary
 				user={props.user}
 				workspaceId={workspace.id}

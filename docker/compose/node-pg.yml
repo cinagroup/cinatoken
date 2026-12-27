@@ -48,6 +48,9 @@ services:
       DATABASE_DRIVER: postgres
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/cinatoken
       PORT: "8787"
+      CINASEEK_ORIGIN: ${CINASEEK_ORIGIN:-}
+      CINASEEK_INFERENCE_SECRET: ${CINASEEK_INFERENCE_SECRET:-}
+      CINASEEK_CHAT_ENABLED: "${CINASEEK_CHAT_ENABLED:-false}"
       # Local smoke fixture only; production must use a secret manager.
       SHARED_KEY_ENCRYPTION_SECRET: "docker-smoke-shared-key-encryption-fixture-v1"
       # 可选：文本流式超时（毫秒）。空则代码默认 2min / 90s / 10min。
@@ -81,6 +84,9 @@ services:
       DATABASE_DRIVER: postgres
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/cinatoken
       PORT: "8789"
+      CINASEEK_ORIGIN: ${CINASEEK_ORIGIN:-}
+      CINASEEK_SERVICE_SECRET: ${CINASEEK_SERVICE_SECRET:-}
+      CINASEEK_CHAT_ENABLED: "${CINASEEK_CHAT_ENABLED:-false}"
       # Browser-accessible Proxy base URL; optional, without /v1 or /mcp.
       GATEWAY_PROXY_URL: ${GATEWAY_PROXY_URL:-}
       ADMIN_USERNAME: admin

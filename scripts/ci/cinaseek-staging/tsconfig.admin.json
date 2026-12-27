@@ -1,0 +1,8 @@
+{
+  "extends": "../../../packages/admin/tsconfig.json",
+  "compilerOptions": {
+    "incremental": false,
+    "types": ["@cloudflare/workers-types", "node"]
+  },
+  "include": ["admin.ts", "../../../packages/admin/types/cloudflare-env-shim.d.ts"]
+}

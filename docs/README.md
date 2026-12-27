@@ -21,6 +21,7 @@
 | 把已有 AI 客户端接到 Gateway | [users/connect-clients.md](./users/connect-clients.md) |
 | 用户门户：共享个人 API Key 出售 token、收益提现、贡献 NFT | [users/portal.md](./users/portal.md) |
 | 用 Gateway 接入自己的门户、后台或 SaaS | [developers/integration.md](./developers/integration.md) |
+| 配置 CinaSeek 账户关联、对话和结算 | [developers/cinaseek.md](./developers/cinaseek.md) |
 | 查代理服务（Proxy）/ 管理后台 API | [developers/api/README.md](./developers/api/README.md) |
 | 按标准化错误码处理用户侧失败 | [developers/api/error-codes.md](./developers/api/error-codes.md) |
 | 本地二开或贡献代码 | [developers/local-development.md](./developers/local-development.md) |

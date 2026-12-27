@@ -22,6 +22,9 @@ export type UserBindings = {
 	CINATOKEN_OIDC_BRIDGE_SECRET?: string;
 	CINATOKEN_OIDC_TRANSACTION_SECRET?: string;
 	CINATOKEN_IDENTITY_EVENTS_SECRET?: string;
+	CINASEEK_ORIGIN?: string;
+	CINASEEK_SERVICE_SECRET?: string;
+	CINASEEK_CHAT_ENABLED?: string;
 	/** Explicit comma-separated CinaAuth roles allowed organization-wide billing authority. */
 	CINAAUTH_ORGANIZATION_ADMIN_ROLES?: string;
 	SHARED_KEY_ENCRYPTION_SECRET?: string;
