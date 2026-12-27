@@ -1,8 +1,8 @@
 /** Reviewed disabled-prototype schema v1. Not a remote identity/IAM or full-database audit. */
 export const RECOVERY_SCHEMA_ARTIFACT = Object.freeze({
 	version: 1,
-	baseMigrationCount: 90,
-	baseMigrationSetSha256: '51a9ea6b8043d3eef6c5653aca55d28206f5283f2b92c7da4a5ef36eb1871524',
+	baseMigrationCount: 91,
+	baseMigrationSetSha256: '552eb89d7c224e58db649c6512886d0d36b22a33c0c9b8488754847e3d5ea593',
 	proposals: Object.freeze([
   {
     "name": "request-dispatch-intents.sql",

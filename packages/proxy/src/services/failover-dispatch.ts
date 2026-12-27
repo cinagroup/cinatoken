@@ -382,7 +382,12 @@ export async function failoverDispatch(
 		options?.registerResourceCompletion?.(resources.completion);
 		const ownedDispatch: DispatchFn = (...args) => {
 			const task = Promise.resolve().then(() => dispatch(...args));
-			resources.track(task.then((result) => result.resourceCompletion ?? 'confirmed'));
+			resources.track(task.then(
+				(result) => result.resourceCompletion ?? 'confirmed',
+				(error: unknown) => error instanceof RequestBudgetAdmissionError
+					? error.undispatchedUploadCleanup ?? 'unconfirmed'
+					: 'unconfirmed',
+			));
 			return task;
 		};
 		const result = await failoverDispatchWithDeadline(

@@ -8,6 +8,7 @@ import { accountMessages } from './account/messages'
 import { nftMessages } from './account/nft/messages'
 import { overviewContributionMessages } from './account/overview-messages'
 import { presetsMessages } from './account/presets/messages'
+import { seekMessages } from './account/seek-messages'
 import { settingsMessages } from './account/settings-messages'
 import { withdrawalMessages } from './account/withdraw/messages'
 import { adminAccessKeyMessages } from './admin/access-keys/messages'
@@ -161,6 +162,7 @@ void i18n
 								configFullMessages[locale as keyof typeof configFullMessages],
 							account: {
 								...accountMessages[locale as keyof typeof accountMessages],
+								seek: seekMessages[locale as keyof typeof seekMessages],
 								earnings:
 									earningsMessages[locale as keyof typeof earningsMessages],
 								nft: nftMessages[locale as keyof typeof nftMessages],

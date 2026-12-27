@@ -54,6 +54,21 @@
 
 迁移会把数据库中原有 `system_config.MASTER_KEY` 复制为普通全权限集成密钥 `legacy-master`，并删除该配置行。新版认证只读取 `admin_api_keys`。部署后请登录后台，在 **系统集成 → 集成密钥（Integration Keys）** 为外部系统创建具名最小权限 Key。
 
+### 可选的 CinaSeek 接入
+
+仓库中的单服务和双服务 Compose 示例均可分阶段启用 CinaSeek。请先应用迁移 `0095_application_grants.sql`，确认网站的账户概览（Account overview）与管理后台登录正常。账户页的前端版本需要包含授权组件。网站应将 `/api/user/cinaseek` 和 `/api/integrations/cinaseek/v1` 原样转交管理后台。
+
+| 变量 | 管理后台 | 代理服务 |
+| --- | --- | --- |
+| `CINASEEK_ORIGIN` | CinaSeek 的完整 HTTPS 来源，无尾斜杠 | 付费对话启用时使用相同来源 |
+| `CINASEEK_SERVICE_SECRET` | 只读关联所需的账户服务机密 | 不传入 |
+| `CINASEEK_INFERENCE_SECRET` | 不传入 | 付费对话所需的独立推理机密 |
+| `CINASEEK_CHAT_ENABLED` | 默认 `false`，启用后可授予对话权限 | 默认 `false`，启用后可受理已授权的请求 |
+
+通过机密管理服务分别注入两个不同的随机值，每个值至少 32 个可打印的非空格 ASCII 字符。CinaSeek 后端需配置相同的两项机密。禁止向网站、迁移进程或其他服务传递这些值，避免在共享日志中输出展开后的 Compose 配置。
+
+先验证只读关联和撤销，再打开两端的对话开关。没有配置 `CINASEEK_ORIGIN` 和账户机密时，关联服务保持关闭。详见[接入、联调和回滚](../../developers/cinaseek.md)。
+
 ### 时区与时间查询（重要）
 
 完整约定见 [time-and-timezone.md](../../developers/reference/time-and-timezone.md)。容器侧要点：

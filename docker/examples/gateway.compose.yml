@@ -23,6 +23,9 @@ services:
             DATABASE_DRIVER: ${DATABASE_DRIVER:-postgres}
             DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
             PORT: '8787'
+            CINASEEK_ORIGIN: ${CINASEEK_ORIGIN:-}
+            CINASEEK_INFERENCE_SECRET: ${CINASEEK_INFERENCE_SECRET:-}
+            CINASEEK_CHAT_ENABLED: "${CINASEEK_CHAT_ENABLED:-false}"
             # Admin and Proxy must reuse the configured encryption secret (at least 32 characters).
             SHARED_KEY_ENCRYPTION_SECRET: ${SHARED_KEY_ENCRYPTION_SECRET:?set SHARED_KEY_ENCRYPTION_SECRET in .env (at least 32 characters)}
             # 可选：文本流式超时（毫秒）。空则代码默认 2min / 90s / 10min。
@@ -52,6 +55,9 @@ services:
             DATABASE_DRIVER: ${DATABASE_DRIVER:-postgres}
             DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
             PORT: '8789'
+            CINASEEK_ORIGIN: ${CINASEEK_ORIGIN:-}
+            CINASEEK_SERVICE_SECRET: ${CINASEEK_SERVICE_SECRET:-}
+            CINASEEK_CHAT_ENABLED: "${CINASEEK_CHAT_ENABLED:-false}"
             # Admin and Proxy must reuse the configured encryption secret (at least 32 characters).
             SHARED_KEY_ENCRYPTION_SECRET: ${SHARED_KEY_ENCRYPTION_SECRET:?set SHARED_KEY_ENCRYPTION_SECRET in .env (at least 32 characters)}
             # Node public catalog/chat use this service origin; Cloudflare bindings are separate.

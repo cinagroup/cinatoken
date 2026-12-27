@@ -48,6 +48,8 @@ export * from './management-guardrails';
 export * from './route-data-policy';
 export * from './organization-identity';
 export * from './workspaces';
+export * from './storage/application-grants';
+export * from './services/application-grant';
 export * from './route-custom-params';
 export * from './upstream-extra-fields';
 

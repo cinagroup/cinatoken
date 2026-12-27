@@ -30,6 +30,9 @@ export type AdminBindings = CatalogEnv & {
 	CINATOKEN_OIDC_BRIDGE_SECRET?: string;
 	CINATOKEN_OIDC_TRANSACTION_SECRET?: string;
 	CINATOKEN_IDENTITY_EVENTS_SECRET?: string;
+	CINASEEK_ORIGIN?: string;
+	CINASEEK_SERVICE_SECRET?: string;
+	CINASEEK_CHAT_ENABLED?: string;
 	CINAAUTH_ORGANIZATION_ADMIN_ROLES?: string;
 	SHARED_KEY_ENCRYPTION_SECRET?: string;
 	/** Review-only seller statistics reader; exact opt-in, default off. */

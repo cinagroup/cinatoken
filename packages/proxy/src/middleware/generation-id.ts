@@ -15,7 +15,7 @@ export function createGenerationId(): string {
 }
 
 export const assignGenerationId: MiddlewareHandler<Env> = async (c, next) => {
-	const generationId = createGenerationId();
+	const generationId = c.get('applicationGenerationId') ?? createGenerationId();
 	c.set('generationId', generationId);
 	await next();
 

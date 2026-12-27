@@ -145,6 +145,9 @@ export type GatewayBindings = {
 	BUDGET_RECOVERY_HYPERDRIVE?: HyperdriveBinding;
 	/** Exact opt-in for the separate scheduled repair consumer. Shipped config omits it. */
 	SHARED_KEY_USAGE_REPAIR_ENABLED?: string;
+	CINASEEK_ORIGIN?: string;
+	CINASEEK_INFERENCE_SECRET?: string;
+	CINASEEK_CHAT_ENABLED?: string;
 	SHARED_KEY_ENCRYPTION_SECRET?: string;
 	/** DeepSeek official upstream key; configured as a Worker Secret. */
 	DEEPSEEK_API_KEY?: string;
@@ -201,6 +204,8 @@ export type Env = {
 		mcpCaller?: import('./middleware/mcp-auth').McpCaller;
 		managementKey?: ManagementApiKeyPrincipal;
 		generationId?: string;
+		applicationGenerationId?: string;
+		applicationEnv?: Pick<GatewayBindings, 'CINASEEK_ORIGIN' | 'CINASEEK_INFERENCE_SECRET' | 'CINASEEK_CHAT_ENABLED'>;
 		textRequestLifecycle?: TextRequestLifecycle;
 		requestCapacityLease?: RequestCapacityLease;
 		/** Server-composed Images transport; never resolved from a request body/header. */

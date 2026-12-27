@@ -10,8 +10,10 @@ export const GATEWAY_KEY_LIMIT_FOREVER = '9999-12-31T23:59:59.999Z';
 export const GATEWAY_KEY_LIMIT_MAX_EPOCH = 2_147_483_646;
 
 function utcDate(value: string): Date {
-	const explicitZone = /(?:Z|[+-]\d\d:\d\d)$/u.test(value);
-	const normalized = explicitZone ? value : `${value.replace(' ', 'T')}Z`;
+	// PostgreSQL emits whole-hour offsets as +00 or -07. ISO timestamps
+	// require the minutes, while zone-less database values are already UTC.
+	const timestamp = value.replace(' ', 'T').replace(/(T\d\d:\d\d:\d\d(?:\.\d+)?[+-]\d\d)$/u, '$1:00');
+	const normalized = /(?:Z|[+-]\d\d:\d\d)$/u.test(timestamp) ? timestamp : `${timestamp}Z`;
 	const date = new Date(normalized);
 	if (!Number.isFinite(date.getTime())) throw new TypeError('Gateway key timestamp is invalid');
 	return date;

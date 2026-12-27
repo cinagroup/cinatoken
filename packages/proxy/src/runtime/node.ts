@@ -61,6 +61,14 @@ export function createNodeApp(options?: Pick<ProxyAppOptions, 'postgresImageReco
 		// Initialization belongs to the process-wide pool, not this cancelled request.
 		// Still await its terminal result in the request resource receipt; never end it here.
 		disposeUnusedStorage: async () => {},
+		beforeAll: async (c, next) => {
+			c.set('applicationEnv', {
+				CINASEEK_ORIGIN: process.env.CINASEEK_ORIGIN,
+				CINASEEK_INFERENCE_SECRET: process.env.CINASEEK_INFERENCE_SECRET,
+				CINASEEK_CHAT_ENABLED: process.env.CINASEEK_CHAT_ENABLED,
+			});
+			await next();
+		},
 		requestBodyLogging: process.env.REQUEST_BODY_LOGGING,
 		organizationAdminRoles: process.env.CINAAUTH_ORGANIZATION_ADMIN_ROLES,
 		publicStatsRuntime: createInMemoryPublicStatsRuntimeGuard(),

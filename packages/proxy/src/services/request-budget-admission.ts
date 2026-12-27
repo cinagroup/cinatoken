@@ -7,6 +7,7 @@ import type { GatewayErrorCodeValue } from './gateway-error-codes';
 import { GatewayErrorCode } from './gateway-error-codes';
 import { isPrivateByokRoute } from './byok-key-pool';
 import type { RouteResult } from './model-router';
+import type { ResourceCompletion } from './resource-completion';
 import {
 	reserveOrdinaryUserBudget,
 	type OrdinaryBudgetRepositories,
@@ -45,11 +46,14 @@ export type GuardrailBudgetRequestPort = Readonly<{
 export class RequestBudgetAdmissionError extends Error {
 	readonly status: 402 | 403;
 	readonly code: GatewayErrorCodeValue;
+	/** Only the driver that still owns an unsent upload can supply this receipt. */
+	readonly undispatchedUploadCleanup?: ResourceCompletion;
 
-	constructor(params: { code: GatewayErrorCodeValue; message: string; cause?: unknown }) {
+	constructor(params: { code: GatewayErrorCodeValue; message: string; cause?: unknown }, undispatchedUploadCleanup?: ResourceCompletion) {
 		super(params.message, params.cause === undefined ? undefined : { cause: params.cause });
 		this.name = 'RequestBudgetAdmissionError';
 		this.code = params.code;
+		this.undispatchedUploadCleanup = undispatchedUploadCleanup;
 		this.status = params.code === GatewayErrorCode.budgetExceeded ? 402 : 403;
 	}
 }

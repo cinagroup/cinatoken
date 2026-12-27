@@ -61,6 +61,9 @@ services:
       DATABASE_DRIVER: mysql
       DATABASE_URL: mysql://cinatoken:cinatoken@mysql:3306/cinatoken
       PORT: "8787"
+      CINASEEK_ORIGIN: ${CINASEEK_ORIGIN:-}
+      CINASEEK_INFERENCE_SECRET: ${CINASEEK_INFERENCE_SECRET:-}
+      CINASEEK_CHAT_ENABLED: "${CINASEEK_CHAT_ENABLED:-false}"
       # 可选：文本流式超时（毫秒）。空则代码默认 2min / 90s / 10min。
       STREAM_FIRST_CHUNK_TIMEOUT_MS: ${STREAM_FIRST_CHUNK_TIMEOUT_MS:-}
       STREAM_IDLE_TIMEOUT_MS: ${STREAM_IDLE_TIMEOUT_MS:-}
@@ -92,6 +95,9 @@ services:
       DATABASE_DRIVER: mysql
       DATABASE_URL: mysql://cinatoken:cinatoken@mysql:3306/cinatoken
       PORT: "8789"
+      CINASEEK_ORIGIN: ${CINASEEK_ORIGIN:-}
+      CINASEEK_SERVICE_SECRET: ${CINASEEK_SERVICE_SECRET:-}
+      CINASEEK_CHAT_ENABLED: "${CINASEEK_CHAT_ENABLED:-false}"
       # Browser-accessible Proxy base URL; optional, without /v1 or /mcp.
       GATEWAY_PROXY_URL: ${GATEWAY_PROXY_URL:-}
       ADMIN_USERNAME: admin

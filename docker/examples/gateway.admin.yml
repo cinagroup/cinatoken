@@ -23,6 +23,9 @@ services:
       DATABASE_DRIVER: ${DATABASE_DRIVER:-postgres}
       DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
       PORT: "8789"
+      CINASEEK_ORIGIN: ${CINASEEK_ORIGIN:-}
+      CINASEEK_SERVICE_SECRET: ${CINASEEK_SERVICE_SECRET:-}
+      CINASEEK_CHAT_ENABLED: "${CINASEEK_CHAT_ENABLED:-false}"
       # Browser-accessible Proxy base URL; optional, without /v1 or /mcp.
       GATEWAY_PROXY_URL: ${GATEWAY_PROXY_URL:-}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}

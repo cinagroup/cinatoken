@@ -16,6 +16,7 @@ import { resolveAdminStorageContext } from "@/lib/storage-context";
 import { adminAppVersion as appVersion } from "@/lib/app-version";
 import { handleGatewayApiError } from "@/lib/api-error";
 import { getUserSessionToken, USER_SESSION_COOKIE } from "@/lib/user-auth";
+import { userCinaSeekRoutes } from "@/lib/routes/user/cinaseek";
 import { userSharedKeysRoutes } from "@/lib/routes/user/shared-keys";
 import { userEarningsRoutes } from "@/lib/routes/user/earnings";
 import { userWalletRoutes } from "@/lib/routes/user/wallet";
@@ -80,6 +81,7 @@ export function createUserApp(): Hono<UserEnv> {
 
 	// Marketplace data stays private before auth, body limits and workspace setup.
 	for (const path of [
+		"/user/cinaseek",
 		"/user/shared-keys",
 		"/user/shared-keys/*",
 		"/user/earnings",
@@ -171,6 +173,7 @@ export function createUserApp(): Hono<UserEnv> {
 		return c.json({ success: true });
 	});
 
+	app.route("/user/cinaseek", userCinaSeekRoutes);
 	app.route("/user/shared-keys", userSharedKeysRoutes);
 	app.route("/user/earnings", userEarningsRoutes);
 	app.route("/user/wallet", userWalletRoutes);

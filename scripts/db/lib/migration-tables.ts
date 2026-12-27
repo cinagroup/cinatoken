@@ -10,6 +10,8 @@ export const ETL_TABLE_ORDER = [
 	'workspace_budgets',
 	'identity_event_inbox',
 	'api_keys',
+	'application_grants',
+	'application_requests',
 	'management_api_keys',
 	'byok_keys',
 	'batches',
@@ -73,6 +75,8 @@ export const TABLE_CONFLICT_KEYS: Record<EtlTableName, string[]> = {
 	workspace_budgets: ['id'],
 	identity_event_inbox: ['source', 'event_id'],
 	api_keys: ['id'],
+	application_grants: ['id'],
+	application_requests: ['id'],
 	management_api_keys: ['id'],
 	byok_keys: ['id'],
 	batches: ['id'],
@@ -229,6 +233,15 @@ export interface EtlTableSpec {
 const UPSTREAM_ETL_TABLES = [
 	{ name: 'users', kind: 'state', conflictKeys: ['id'] },
 	{ name: 'api_keys', kind: 'state', conflictKeys: ['id'] },
+	// 授权可撤销，按状态全量同步。请求去重记录只追加，按创建时间补齐切换窗口中的记录。
+	{ name: 'application_grants', kind: 'state', conflictKeys: ['id'] },
+	{
+		name: 'application_requests',
+		kind: 'log',
+		conflictKeys: ['id'],
+		keysetColumn: 'id',
+		sinceColumn: 'created_at',
+	},
 	// 访问令牌随授权 / 刷新改写；last_used_at 随每次 MCP 调用改写，不参与一致性校验。
 	{ name: 'oauth_access_tokens', kind: 'state', conflictKeys: ['id'], checkIgnoreColumns: ['last_used_at'] },
 	// 内置 OAuth：应用目录只有管理员写；动态注册实例由客户端注册请求写入，last_authorized_at 随授权改写，不参与一致性校验。

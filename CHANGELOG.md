@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- 修复 PostgreSQL 和 MySQL 在创建 API 密钥并写入审计记录时遗漏消费限额、重置周期和自带密钥用量设置的问题。修复 PostgreSQL 部分时区格式导致累计限额检查返回 `500` 的问题。已有密钥的配置保持不变，使用前请核对实际限额。
+
+- 新增可选的 CinaSeek 账户关联。用户选择工作区并授权后，可在 CinaSeek 查看账户余额、预算和本人在该工作区的近期结算记录。另行授权本人密钥后，可手动选择付费模型进行文本对话，并按回复查看已结算费用。授权有效期为 30 天，可在任一端解除。默认关闭，启用前需应用数据库迁移 `0095_application_grants.sql`。
+
 - CinaToken 网站、控制台、登录和文档迁至 `https://token.cinaseek.si`。旧页面链接自动跳转。
 
 - CinaToken 的 OpenAI 兼容接口基础地址更新为 `https://api.token.cinaseek.si/v1`。首页、模型示例和接入文档已同步更新，使用旧地址 `https://api.cinatoken.com/v1` 的客户端仍可直接调用。
