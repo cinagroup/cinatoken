@@ -52,7 +52,7 @@ CinaSeek 提供算力中心（Compute）、模型广场（Model catalog）、算
 ```sh
 npm run build:node-index -w @octafuse/core
 cd packages/admin
-../../node_modules/.bin/tsx --test lib/cinaseek.test.mjs
+../../node_modules/.bin/tsx --test ../../scripts/ci/cinaseek-account.test.mjs
 ../../node_modules/.bin/tsx --test ../../scripts/ci/cinaseek-local-smoke.mjs
 ```
 

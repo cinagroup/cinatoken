@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSqliteD1 } from '../../proxy/src/test-support/sqlite-d1';
-import service from '@/app/api/integrations/cinaseek/v1/route';
-import portal from '@/lib/user-app';
+import { createSqliteD1 } from '../../packages/proxy/src/test-support/sqlite-d1.ts';
+import service from '../../packages/admin/app/api/integrations/cinaseek/v1/route.ts';
+import portal from '../../packages/admin/lib/user-app.ts';
 
 const origin = 'https://seek.example';
 const principal = 'a'.repeat(64);
