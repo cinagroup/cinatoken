@@ -64,6 +64,13 @@ for (const encoding of ['base64', 'BASE64', 'binary', '8bit', 'unknown']) {
 for (const encoded of ['A', 'AQ', 'AQI', 'AQID', '=AQID', 'AQ==ID', 'AQ!💡ID', 'AQĀŁID', '-_8_', '////', '77u/YWJj']) {
 	it(`base64 fragmented decoder matches native for ${JSON.stringify(encoded)}`, () => compare(wire(part('image', encoded, 'x.png', 'Content-Transfer-Encoding: base64\r\n')), 2));
 }
+for (const width of [1, 2, 5, 16]) {
+	it(`ignores non-ASCII bytes whose low octets resemble Base64 characters or padding at width ${width}`, async () => {
+		const encoded = 'AQŁĽ💡ID';
+		const request = wire(part('image', encoded, 'x.png', 'Content-Transfer-Encoding: base64\r\n'));
+		await compare(request, width);
+	});
+}
 for (const payload of ['\r', '\r\n', `\r\n--${boundary}X`, `\r\n--${boundary}-X`, `\r\n--${boundary}\rX`,
 	`\r\n--${boundary} \t X`, `\r\n--${boundary}\r\r\n--${boundary}X`]) {
 	it(`scanner emits false boundary bytes exactly: ${JSON.stringify(payload)}`, async () => {
